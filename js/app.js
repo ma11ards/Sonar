@@ -16,7 +16,8 @@
     season: 'winter', view: 'near', src: 7, rays: true, sub: { near: [10000, 250], far: [55000, 60] },
     spd: 16, sea: 53, beam: 38, found: { m: 1 }, cls: {},
     leg: 1, tmaR: 8, truth: false,
-    quiz: {}
+    quiz: {},
+    fight: { spd: 12, search: 'passive', helo: 'deck', decoy: true, sub: 'ssk', torp: 'acoustic', seed: 1 }
   };
 
   // ---------- helpers ----------
@@ -55,7 +56,7 @@
 
   // ---------- hero: sensor picker ----------
   // Where each sensor's part of the scene is, in the drawing's 1000-unit width.
-  const SENSOR_X = { bow: 760, vds: 570, tow: 300, dip: 800 };
+  const SENSOR_X = { bow: 715, vds: 490, tow: 250, dip: 800 };
   function setSensor(k, smooth) {
     state.sensor = k;
     $('hero').setAttribute('data-sensor', k);
@@ -587,6 +588,305 @@
   });
   $('tmaTruth').addEventListener('change', e => { state.truth = e.target.checked; drawTma(); });
 
+  // ---------- 6. ship versus submarine ----------
+  const CB = window.SonarCombat;
+  const FIGHT_OUT = {
+    subSunk: 'The submarine is sunk and the frigate is unharmed',
+    shipHit: 'The frigate is hit and the submarine gets away',
+    both: 'Both are hit: the submarine is sunk, but its torpedo still finds the frigate',
+    bothSurvive: 'Shots are fired, but both survive',
+    noShot: 'The submarine never gets a shot'
+  };
+  const FIGHT_BAR = {
+    subSunk: 'Submarine sunk, frigate safe', shipHit: 'Frigate hit, submarine escapes', both: 'Both hit',
+    bothSurvive: 'Shots fired, both survive', noShot: 'Submarine never fired'
+  };
+  const FIGHT_ORDER = ['subSunk', 'shipHit', 'both', 'bothSurvive', 'noShot'];
+  const fight = { sim: null, box: null, t: 0, playing: false, raf: 0, last: 0, visible: true, items: [], shown: -1, out: '', prev: null, busy: false };
+  const clockOf = t => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
+  const durOf = t => (t < 5400 ? Math.round(t / 60) + ' minutes' : (t / 3600).toFixed(1) + ' hours');
+  const kmOf = m => (m >= 9950 ? Math.round(m / 1000) : (m / 1000).toFixed(1)) + ' km';
+  const lerp = (p, q, k) => p + (q - p) * k;
+  const lerpAng = (p, q, k) => p + ((((q - p) % 360) + 540) % 360 - 180) * k;
+  function fightSettings(o) {
+    return `${o.spd} knots, ${o.search === 'active' ? 'pinging' : 'listening'}, helicopter ${o.helo === 'none' ? 'none' : o.helo === 'deck' ? 'on deck' : 'in the air'}, ` +
+      `${o.decoy ? 'decoys' : 'no decoys'}, ${o.sub === 'ssn' ? 'nuclear' : 'diesel-electric'} submarine, ${o.torp === 'wake' ? 'wake-homing' : 'sound-homing'} torpedo`;
+  }
+
+  // Who hears whom, on one 0-50 km scale.
+  function fightHearing() {
+    const o = state.fight, h = CB.hearing(o), MAX = 50000;
+    const rows = [
+      [h.pinging ? "The submarine hears the frigate's pings out to" : 'The submarine hears the frigate out to', h.subHearsShip, 'red'],
+      ['The submarine fires from', h.fireRange, 'red'],
+      [`The frigate hears it creeping at ${h.sub.creep} knots out to`, h.shipHearsCreep, ''],
+      [`…or flat out at ${h.sub.max} knots, out to`, h.shipHearsSprint, '']
+    ];
+    if (o.search === 'active') rows.push([h.pinging ? 'Its variable-depth sonar gets echoes out to' : `Its variable-depth sonar can't be towed above ${CB.P.vds.maxSpd} knots`, h.vds || 0, '']);
+    if (h.dip) rows.push(["The helicopter's dipping sonar reaches out to", h.dip, '']);
+    rows.push(['The frigate hears a torpedo on its quiet run out to', h.torpedo, '']);
+    $('fHear').innerHTML = '<p class="note" style="margin:0 0 8px">All bars share one scale, 0 to 50 km.</p>' + rows.map(([name, m, cls]) =>
+      `<div class="meter"><div class="mtop"><span>${name}</span><b>${m ? kmOf(m) : 'not at all'}</b></div><div class="track"><i class="${cls}" style="width:${Math.min(100, m / MAX * 100)}%"></i></div></div>`).join('');
+  }
+
+  // One fight, recorded for playback.
+  function fightSim() {
+    const s = fight.sim = CB.simulate(state.fight, state.fight.seed, true);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    const add = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+    for (const f of s.frames) { add(f.ship[0], f.ship[1]); add(f.sub[0], f.sub[1]); if (f.helo && f.helo[2]) add(f.helo[0], f.helo[1]); }
+    for (const w of s.weapons) for (const p of w.path) add(p[1], p[2]);
+    const pad = 1500;
+    fight.box = { x0: x0 - pad, x1: x1 + pad, y0: y0 - pad, y1: y1 + pad };
+    $('fLog').innerHTML = s.events.map(e =>
+      `<li data-w="${e.who}" hidden><button data-t="${e.t}" aria-label="Go to ${clockOf(e.t)}">${clockOf(e.t)}</button><span>${e.text}</span></li>`).join('');
+    fight.items = [...$('fLog').children];
+    fight.shown = -1; fight.out = null;
+    $('fT').max = s.end; $('fT').step = 5;
+    fightSeek(reduce ? s.end : 0);
+  }
+  function fightSummary(s) {
+    const bits = [`<b>${FIGHT_OUT[s.outcome]}.</b>`];
+    if (s.stats.detectedFirst) bits.push('The frigate heard the submarine before it could fire.');
+    else if (s.stats.shots) bits.push('The submarine fired before the frigate knew it was there.');
+    if (s.stats.decoyed) bits.push(s.stats.decoyed > 1 ? `Decoys took ${s.stats.decoyed} torpedoes.` : 'A decoy took one torpedo.');
+    bits.push(`The fight took ${durOf(s.end)}.`);
+    return bits.join(' ');
+  }
+  function fightSeek(t) {
+    const s = fight.sim;
+    fight.t = Math.max(0, Math.min(s.end, t));
+    $('fT').value = fight.t; $('fT').setAttribute('aria-valuetext', clockOf(fight.t));
+    let n = 0;
+    while (n < s.events.length && s.events[n].t <= fight.t) n++;
+    if (n !== fight.shown) {
+      fight.items.forEach((li, i) => { li.hidden = i >= n; });
+      fight.shown = n;
+      const log = $('fLog'); log.scrollTop = log.scrollHeight;
+    }
+    const end = fight.t >= s.end;
+    const out = end ? fightSummary(s) : fight.t === 0 && !fight.playing ? 'Press Play to start the fight. You see both sides; each crew sees only what it can hear.' : '';
+    if (out !== fight.out) { $('fOut').innerHTML = out; fight.out = out; }
+    if (!fight.playing) $('fPlay').textContent = end ? 'Replay' : 'Play';
+    drawFight();
+  }
+  function fightPlaying(on) {
+    fight.playing = on;
+    $('fPlay').textContent = on ? 'Pause' : fight.sim && fight.t >= fight.sim.end ? 'Replay' : 'Play';
+    cancelAnimationFrame(fight.raf); fight.raf = 0;
+    if (on && fight.visible) { fight.last = performance.now() - (reduce ? 1200 : 0); fight.raf = requestAnimationFrame(fightLoop); }
+  }
+  function fightLoop(now) {
+    fight.raf = 0;
+    if (!fight.playing || !fight.visible) return;
+    const s = fight.sim;
+    let t;
+    if (reduce) {
+      // No smooth motion: step from one event to the next.
+      if (now - fight.last < 1200) { fight.raf = requestAnimationFrame(fightLoop); return; }
+      fight.last = now;
+      const next = s.events.find(e => e.t > fight.t);
+      t = next ? next.t : s.end;
+    } else {
+      const dt = Math.min(0.1, (now - fight.last) / 1000);
+      fight.last = now;
+      t = fight.t + dt * s.end / Math.min(30, Math.max(14, s.end / 100));
+    }
+    if (t >= s.end) { fight.playing = false; t = s.end; }
+    fightSeek(t);
+    if (fight.playing) fight.raf = requestAnimationFrame(fightLoop);
+  }
+
+  // The map.
+  function frameAt(F, t) {
+    let lo = 0, hi = F.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (F[m].t <= t) lo = m; else hi = m - 1; }
+    const a = F[lo], b = F[Math.min(lo + 1, F.length - 1)];
+    return { a, b, i: lo, k: b.t > a.t ? Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))) : 0 };
+  }
+  function burst(g, x, y, col, r) {
+    g.strokeStyle = col; g.lineWidth = 2;
+    for (let j = 0; j < 8; j++) {
+      const an = j * Math.PI / 4;
+      g.beginPath(); g.moveTo(x + Math.cos(an) * r * 0.35, y + Math.sin(an) * r * 0.35); g.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r); g.stroke();
+    }
+  }
+  function mapLabel(g, s, x, y, w) {
+    g.font = FONT;
+    if (x + 16 + g.measureText(s).width > w - 4) label(g, s, x - 16, y, 'right', COL.ink);
+    else label(g, s, x + 16, y, 'left', COL.ink);
+  }
+  function drawFight() {
+    const s = fight.sim;
+    if (!s) return;
+    const { g, w, h } = fit($('fightCv'));
+    const B = fight.box, top = 34, bot = 34, side = 14, ph = h - top - bot;
+    const sc = Math.min((w - 2 * side) / (B.x1 - B.x0), ph / (B.y1 - B.y0));
+    const cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2;
+    const X = x => w / 2 + (x - cx) * sc, Y = y => top + ph / 2 - (y - cy) * sc;
+    const t = fight.t, F = s.frames, { a, b, k, i } = frameAt(F, t);
+    g.clearRect(0, 0, w, h);
+
+    // Grid, scale bar and north arrow.
+    const spanKm = Math.max(w, h) / sc / 1000;
+    const G = ([2, 5, 10, 20, 50].find(v => spanKm / v <= 9) || 50) * 1000;
+    g.strokeStyle = 'rgba(163,188,195,.12)'; g.lineWidth = 1;
+    for (let x = Math.ceil((cx - w / 2 / sc) / G) * G; X(x) <= w; x += G) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), h); g.stroke(); }
+    for (let y = Math.floor((cy + (top + ph / 2) / sc) / G) * G; Y(y) <= h; y -= G) { g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(w, Y(y)); g.stroke(); }
+    g.strokeStyle = COL.mute; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(14, h - 14); g.lineTo(14 + G * sc, h - 14); g.moveTo(14, h - 19); g.lineTo(14, h - 9); g.moveTo(14 + G * sc, h - 19); g.lineTo(14 + G * sc, h - 9); g.stroke();
+    label(g, G / 1000 + ' km', 20 + G * sc, h - 9, 'left', COL.mute);
+    g.fillStyle = COL.mute;
+    g.beginPath(); g.moveTo(w - 18, 8); g.lineTo(w - 24, 22); g.lineTo(w - 12, 22); g.fill();
+    label(g, 'N', w - 18, 38, 'center', COL.mute);
+    label(g, clockOf(t), 12, 24, 'left', COL.ink, '600 17px Barlow, system-ui, sans-serif');
+    label(g, 'hours:minutes', 58, 24, 'left', COL.mute);
+
+    // Interpolated positions now.
+    const ship = { x: lerp(a.ship[0], b.ship[0], k), y: lerp(a.ship[1], b.ship[1], k), hdg: lerpAng(a.ship[2], b.ship[2], k) };
+    const subAlive = a.sub[3] === 1 && (b.sub[3] === 1 || k < 1);
+    const sub = { x: lerp(a.sub[0], b.sub[0], k), y: lerp(a.sub[1], b.sub[1], k), hdg: lerpAng(a.sub[2], b.sub[2], k) };
+    const shipHit = s.weapons.some(wp => wp.end === 'hit' && wp.by === 'sub' && t >= wp.t1);
+
+    // Where the helicopter dipped.
+    g.strokeStyle = 'rgba(169,181,186,.55)'; g.lineWidth = 1.5;
+    for (const d of s.dips) if (d.t0 <= t) { g.beginPath(); g.arc(X(d.x), Y(d.y), 3, 0, Math.PI * 2); g.stroke(); }
+
+    // Tracks so far.
+    function track(key, col, upto) {
+      g.strokeStyle = col; g.lineWidth = 2; g.beginPath();
+      g.moveTo(X(F[0][key][0]), Y(F[0][key][1]));
+      for (let j = 1; j <= i; j++) g.lineTo(X(F[j][key][0]), Y(F[j][key][1]));
+      g.lineTo(X(upto.x), Y(upto.y)); g.stroke();
+    }
+    track('sub', 'rgba(242,96,63,.6)', sub);
+    track('ship', 'rgba(223,247,251,.75)', ship);
+
+    // Who hears whom right now.
+    const sx = X(sub.x), sy = Y(sub.y), fx = X(ship.x), fy = Y(ship.y);
+    const len = Math.hypot(fx - sx, fy - sy) || 1, nx = -(fy - sy) / len * 2.5, ny = (fx - sx) / len * 2.5;
+    g.setLineDash([3, 4]); g.lineWidth = 1.5;
+    if (a.subHears) { g.strokeStyle = 'rgba(242,96,63,.85)'; g.beginPath(); g.moveTo(sx + nx, sy + ny); g.lineTo(fx + nx, fy + ny); g.stroke(); }
+    if (a.shipHolds) { g.strokeStyle = 'rgba(223,247,251,.85)'; g.beginPath(); g.moveTo(sx - nx, sy - ny); g.lineTo(fx - nx, fy - ny); g.stroke(); }
+    g.setLineDash([]);
+
+    // Helicopter, with its dipping sonar's reach while it dips.
+    if (a.helo && a.helo[2]) {
+      const both = b.helo && b.helo[2];
+      const hx = X(both ? lerp(a.helo[0], b.helo[0], k) : a.helo[0]), hy = Y(both ? lerp(a.helo[1], b.helo[1], k) : a.helo[1]);
+      if (a.helo[2] === 2) {
+        g.fillStyle = 'rgba(169,181,186,.08)'; g.strokeStyle = 'rgba(169,181,186,.4)'; g.lineWidth = 1;
+        g.beginPath(); g.arc(hx, hy, CB.P.helo.dipRange * sc, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+      g.strokeStyle = COL.haze; g.lineWidth = 2; g.beginPath(); g.arc(hx, hy, 5, 0, Math.PI * 2); g.stroke();
+      mapLabel(g, a.helo[2] === 2 ? 'Helicopter, dipping' : 'Helicopter', hx - 7, hy - 7, w);
+    }
+
+    // Torpedoes.
+    for (const wp of s.weapons) {
+      if (wp.t0 > t) continue;
+      const col = wp.by === 'sub' ? COL.red : COL.foam, P2 = wp.path;
+      g.strokeStyle = col; g.lineWidth = wp.kind === 'heavy' ? 2 : 1.5; g.beginPath();
+      g.moveTo(X(P2[0][1]), Y(P2[0][2]));
+      let j = 1;
+      for (; j < P2.length && P2[j][0] <= t; j++) g.lineTo(X(P2[j][1]), Y(P2[j][2]));
+      let hx = P2[j - 1][1], hy = P2[j - 1][2];
+      if (j < P2.length) { const p = P2[j - 1], q = P2[j], kk = (t - p[0]) / ((q[0] - p[0]) || 1); hx = lerp(p[1], q[1], kk); hy = lerp(p[2], q[2], kk); }
+      g.lineTo(X(hx), Y(hy)); g.stroke();
+      if (t < wp.t1) { g.fillStyle = col; g.beginPath(); g.arc(X(hx), Y(hy), 3.5, 0, Math.PI * 2); g.fill(); }
+      else if (wp.end === 'hit') burst(g, X(hx), Y(hy), col, 14);
+      else if (wp.end === 'decoy') burst(g, X(hx), Y(hy), COL.haze, 9);
+      else { g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.arc(X(hx), Y(hy), 3, 0, Math.PI * 2); g.stroke(); }
+    }
+
+    // Towed decoy, 400 m astern.
+    if (a.decoy) {
+      const dx = X(ship.x - CB.P.decoy.astern * Math.sin(ship.hdg * D2R)), dy = Y(ship.y - CB.P.decoy.astern * Math.cos(ship.hdg * D2R));
+      g.strokeStyle = COL.foam; g.lineWidth = 1.5; g.strokeRect(dx - 3, dy - 3, 6, 6);
+    }
+
+    // The submarine.
+    if (subAlive) {
+      g.save(); g.translate(sx, sy); g.rotate(sub.hdg * D2R);
+      g.fillStyle = '#0d171b'; g.strokeStyle = COL.red; g.lineWidth = 2;
+      g.beginPath(); g.ellipse(0, 0, 3.5, 9, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.restore();
+      if (a.shipHolds) { g.strokeStyle = COL.foam; g.lineWidth = 1.5; g.beginPath(); g.arc(sx, sy, 14, 0, Math.PI * 2); g.stroke(); }
+      mapLabel(g, 'Submarine', sx, sy + 5, w);
+    } else {
+      g.strokeStyle = COL.red; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(sx - 6, sy - 6); g.lineTo(sx + 6, sy + 6); g.moveTo(sx + 6, sy - 6); g.lineTo(sx - 6, sy + 6); g.stroke();
+      mapLabel(g, 'Submarine sunk', sx, sy + 5, w);
+    }
+
+    // The frigate.
+    g.save(); g.translate(fx, fy); g.rotate(ship.hdg * D2R);
+    g.fillStyle = shipHit ? COL.red : COL.foam;
+    g.beginPath(); g.moveTo(0, -11); g.quadraticCurveTo(5.5, -2, 4.5, 9); g.lineTo(-4.5, 9); g.quadraticCurveTo(-5.5, -2, 0, -11); g.fill();
+    g.restore();
+    mapLabel(g, shipHit ? 'Frigate hit' : 'Frigate', fx - 4, fy + 18, w);
+  }
+
+  // 500 fights, a few at a time so the page stays responsive.
+  function fightTally() {
+    if (fight.busy) return;
+    fight.busy = true;
+    const o = Object.assign({}, state.fight), N = 500, btn = $('fRun');
+    const res = { n: 0, counts: {}, agg: { shots: 0, alarms: 0, decoyed: 0, outrun: 0, detectedFirst: 0, fights: 0 } };
+    CB.OUTCOMES.forEach(kk => { res.counts[kk] = 0; });
+    btn.disabled = true;
+    const step = () => {
+      const part = CB.tally(o, Math.min(25, N - res.n), 1 + res.n);
+      CB.OUTCOMES.forEach(kk => { res.counts[kk] += part.counts[kk]; });
+      Object.keys(res.agg).forEach(kk => { res.agg[kk] += part.agg[kk]; });
+      res.n += part.n;
+      btn.textContent = `Running: ${Math.round(res.n / N * 100)}%`;
+      if (res.n < N) { setTimeout(step, 0); return; }
+      btn.textContent = 'Run 500 fights'; btn.disabled = false; fight.busy = false;
+      showTally(res, o);
+    };
+    setTimeout(step, 0);
+  }
+  function showTally(res, o) {
+    const prev = fight.prev, pc = v => Math.round(v / res.n * 100) + '%';
+    $('fTally').innerHTML = FIGHT_ORDER.map(kk => {
+      const p = res.counts[kk] / res.n * 100, was = prev ? prev.res.counts[kk] / prev.res.n * 100 : null;
+      return `<div class="meter"><div class="mtop"><span>${FIGHT_BAR[kk]}</span><b>${Math.round(p)}%${was == null ? '' : ` <span class="was">was ${Math.round(was)}%</span>`}</b></div>` +
+        `<div class="track"><i style="width:${p}%"></i>${was == null ? '' : `<s style="left:calc(${was}% - 1.5px)"></s>`}</div></div>`;
+    }).join('') + (prev ? `<p class="note">White ticks show your previous run: ${fightSettings(prev.o)}.</p>` : '');
+    const ag = res.agg;
+    $('fRunOut').innerHTML = `<b>${res.n} fights</b> with ${fightSettings(o)}. The frigate heard the submarine before it fired in ${pc(ag.detectedFirst)} of them. ` +
+      (ag.shots ? `The submarines fired ${ag.shots} torpedoes: decoys took ${ag.decoyed}, and ${ag.outrun} ran out of fuel before reaching the frigate.` : 'The submarines never fired.');
+    fight.prev = { res, o };
+  }
+
+  function fightControls() {
+    const o = state.fight;
+    $('fSpd').value = o.spd; $('fSpdOut').textContent = o.spd + ' knots';
+    pressSeg($('fSearch'), o.search); pressSeg($('fHelo'), o.helo); pressSeg($('fSub'), o.sub); pressSeg($('fTorp'), o.torp);
+    $('fDecoy').checked = o.decoy;
+  }
+  function fightChanged() { fightControls(); fightHearing(); fightPlaying(false); fightSim(); }
+  $('fSpd').addEventListener('input', e => { state.fight.spd = +e.target.value; fightChanged(); });
+  onSeg($('fSearch'), v => { state.fight.search = v; fightChanged(); });
+  onSeg($('fHelo'), v => { state.fight.helo = v; fightChanged(); });
+  onSeg($('fSub'), v => { state.fight.sub = v; fightChanged(); });
+  onSeg($('fTorp'), v => { state.fight.torp = v; fightChanged(); });
+  $('fDecoy').addEventListener('change', e => { state.fight.decoy = e.target.checked; fightChanged(); });
+  $('fNew').addEventListener('click', () => { state.fight.seed = state.fight.seed % 9999 + 1; fightChanged(); fightSeek(0); fightPlaying(true); });
+  $('fPlay').addEventListener('click', () => {
+    if (fight.playing) { fightPlaying(false); return; }
+    if (fight.t >= fight.sim.end) fightSeek(0);
+    fightPlaying(true);
+  });
+  $('fT').addEventListener('input', e => { fightPlaying(false); fightSeek(+e.target.value); });
+  $('fLog').addEventListener('click', e => { const bt = e.target.closest('button'); if (bt) { fightPlaying(false); fightSeek(+bt.dataset.t); } });
+  $('fRun').addEventListener('click', fightTally);
+  new IntersectionObserver(es => {
+    fight.visible = es[0].isIntersecting;
+    if (fight.visible && fight.playing && !fight.raf) { fight.last = performance.now() - (reduce ? 1200 : 0); fight.raf = requestAnimationFrame(fightLoop); }
+  }).observe($('fightCv'));
+
   // ---------- quiz ----------
   const quizItems = [...document.querySelectorAll('#quizList > li')];
   function showQuiz() {
@@ -607,7 +907,7 @@
         why.dataset.v = ok ? 'Right. ' : 'Not quite. ';
       }
     });
-    $('quizScore').textContent = n ? `${right} of ${n} right${n === quizItems.length ? '. That is all eight.' : ''}` : '';
+    $('quizScore').textContent = n ? `${right} of ${n} right${n === quizItems.length ? '. That is every question.' : ''}` : '';
   }
   $('quizList').addEventListener('click', e => {
     const b = e.target.closest('.opts button');
@@ -619,7 +919,7 @@
   $('quizReset').addEventListener('click', () => { state.quiz = {}; showQuiz(); });
 
   // ---------- start ----------
-  const draws = new Map([[$('pingCv'), () => drawPing()], [$('rayCv'), drawRay], [$('wfCv'), drawWf], [$('lofCv'), drawLof], [$('tmaCv'), drawTma], [$('tmaErr'), drawErr]]);
+  const draws = new Map([[$('pingCv'), () => drawPing()], [$('rayCv'), drawRay], [$('wfCv'), drawWf], [$('lofCv'), drawLof], [$('tmaCv'), drawTma], [$('tmaErr'), drawErr], [$('fightCv'), drawFight]]);
   function redrawAll() { draws.forEach(fn => fn()); }
   function merge(d) {
     if (!d || typeof d !== 'object') return;
@@ -641,6 +941,12 @@
     msg(`Beam on <b>S1</b>. Its gram is on the right: classify it below, then tap other lines to find more contacts.`);
     setRun(!reduce);
     tmaCurve(); tmaAll();
+    const f = state.fight, D = CB.DEFAULTS, pick = (v, ok, def) => (ok.includes(v) ? v : def);
+    f.spd = Math.max(8, Math.min(30, Math.round(+f.spd) || D.spd));
+    f.search = pick(f.search, ['passive', 'active'], D.search); f.helo = pick(f.helo, ['none', 'deck', 'air'], D.helo);
+    f.sub = pick(f.sub, ['ssk', 'ssn'], D.sub); f.torp = pick(f.torp, ['acoustic', 'wake'], D.torp);
+    f.decoy = f.decoy !== false; f.seed = Math.max(1, Math.round(+f.seed) || 1);
+    fightControls(); fightHearing(); fightSim();
     drawPing();
     const ro = new ResizeObserver(es => es.forEach(e => { const fn = draws.get(e.target); if (fn) fn(); }));
     draws.forEach((fn, cv) => ro.observe(cv));

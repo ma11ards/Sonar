@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How warship sonar works</title>
-<meta name="claude:search" content="An interactive explainer on how warship sonar works and how crews operate it, compared with War Thunder's simplified naval sonar. Readers ping a submarine, drag it under a thermal layer in a ray-traced ocean, read a scrolling sonar waterfall and narrowband gram, solve a bearings-only target motion analysis and take a quiz. Deep ocean-blue pages with haze-gray ship drawings, like a naval training manual with working models.">
+<meta name="claude:search" content="An interactive explainer on how warship sonar works and how crews operate it, compared with War Thunder's simplified naval sonar. Readers ping a submarine, drag it under a thermal layer in a ray-traced ocean, read a scrolling sonar waterfall and narrowband gram, solve a bearings-only target motion analysis, see how torpedoes work, play out and tally simulated fights between a frigate and a submarine, read three real cases and take a quiz. A long list of further reading, viewing and games closes it. Deep ocean-blue pages with haze-gray ship drawings, like a naval training manual with working models.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -37,8 +37,8 @@ strong{font-weight:600}
 .scroll{overflow-x:auto}
 .scroll a{flex:none}
 code{overflow-wrap:anywhere}
-nav.scroll{display:flex;gap:6px;white-space:nowrap;padding:10px max(5vw,16px);background:var(--deep);border-block:1px solid var(--line)}
-nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500;font-size:16px}
+nav.scroll{display:flex;gap:4px;white-space:nowrap;padding:10px max(5vw,16px);background:var(--deep);border-block:1px solid var(--line)}
+nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 8px;border-radius:8px;font-weight:500;font-size:15px}
 nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--line)}
 @media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
 button,input,select{font:inherit}
@@ -67,7 +67,7 @@ canvas{display:block;width:100%;border-radius:10px;background:#03161d}
 @media(min-width:1060px){.hero{grid-template-columns:minmax(0,13fr) minmax(0,6fr)}}
 figure{margin:0}
 figcaption{font-size:15px;color:var(--mute);margin-top:8px}
-.heroFig .scroll svg{min-width:660px}
+.heroFig .scroll svg{min-width:765px}
 svg{display:block;width:100%;height:auto}
 .lbl{font:600 17px Barlow,system-ui,sans-serif;fill:var(--mute)}
 .lbl.red{fill:var(--red)}
@@ -155,6 +155,48 @@ td:first-child{font-weight:600;width:18%}
 .bad{color:var(--red)}
 ul.plain{padding-left:20px}
 ul.plain li{margin-bottom:10px}
+/* torpedoes, fight, real fights, resources */
+.tsvg{max-width:1000px;margin:8px 0 22px}
+.bsvg{max-width:900px;margin:0 0 8px}
+ul.two{columns:2 340px;column-gap:40px}
+ul.two li{break-inside:avoid}
+.mlist .mtop{flex-wrap:nowrap}
+.mlist .mtop span{flex:1 1 auto}
+.mlist .mtop b{white-space:nowrap}
+.tsteps{padding-left:22px;margin:0 0 14px}
+.tsteps li{margin-bottom:10px}
+.deep .stack td::before{color:var(--mute)}
+.phases{list-style:none;padding:0;margin:20px 0 26px;display:grid;gap:14px}
+@media(min-width:900px){.phases{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.phases li{max-width:none;border-top:2px solid var(--line);padding-top:10px;font-size:16px}
+.phases strong{display:block;font:600 22px "Barlow Condensed",Barlow,sans-serif;margin-bottom:4px;color:var(--foam)}
+#fightCv{aspect-ratio:5/4;max-height:640px;touch-action:manipulation}
+@media(max-width:700px){#fightCv{aspect-ratio:1/1}}
+.legend{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute)}
+.legend li{display:flex;align-items:center;gap:6px;max-width:none}
+.legend svg{width:26px;height:12px;flex:none}
+.fplay{align-items:center;flex-wrap:nowrap;margin:12px 0 4px}
+.fscrub{flex:1 1 auto;font-weight:400}
+.fscrub input{margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.glabel{display:block;font-weight:600;font-size:16px;margin:0 0 6px}
+h3.small{font-size:22px;margin:18px 0 10px}
+.flog{list-style:none;padding:0 4px 0 0;margin:4px 0 0;max-height:330px;overflow-y:auto;display:grid;gap:4px;align-content:start}
+.flog li{max-width:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:2px 0 2px 10px;border-left:3px solid var(--line);font-size:15px;line-height:1.4}
+.flog li[hidden]{display:none}
+.flog li[data-w=sub]{border-left-color:var(--red)}
+.flog li[data-w=ship]{border-left-color:var(--foam)}
+.flog li[data-w=torp]{border-left-color:var(--haze)}
+.flog li[data-w=end]{font-weight:600}
+.flog button{min-height:40px;padding:0 10px;font-size:15px;font-variant-numeric:tabular-nums}
+.cases{display:grid;grid-template-columns:minmax(0,1fr);gap:18px 32px;margin-top:10px}
+@media(min-width:900px){.cases{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cases article{border-top:2px solid var(--hazeInk);padding-top:12px}
+.cases p{font-size:16px}
+.res{display:grid;grid-template-columns:minmax(0,1fr);gap:0 40px}
+@media(min-width:900px){.res{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.res h3{margin-top:14px}
+.was{font-weight:500;color:var(--mute);font-size:14px;margin-left:4px}
 @media (prefers-reduced-motion:reduce){#hero .rays path{animation:none}*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -164,7 +206,7 @@ ul.plain li{margin-bottom:10px}
 <header class="band deep" id="top">
 <div class="wrap">
 <h1>How warship sonar works</h1>
-<p class="lede">Seawater stops radar and light within metres but carries sound for tens of kilometres, so sound is the only way a ship can find a submarine. Real sonar is less like a radar sweep and more like picking out a whisper in a noisy ocean that bends sound. Everything on this page runs live: ping a submarine, hide one under a layer, read an operator's screens and work out a range from bearings alone.</p>
+<p class="lede">Seawater stops radar and light within metres but carries sound for tens of kilometres, so sound is the only way a ship can find a submarine. Real sonar is less like a radar sweep and more like picking out a whisper in a noisy ocean that bends sound. Everything on this page runs live: ping a submarine, hide one under a layer, read an operator's screens, work out a range from bearings alone, and play out a fight between a frigate and a submarine.</p>
 <div class="hero">
 <figure class="heroFig">
 <div class="scroll">
@@ -268,7 +310,7 @@ ul.plain li{margin-bottom:10px}
 </header>
 
 <nav class="scroll" aria-label="Sections">
-<a href="#ping">Active vs passive</a><a href="#layers">Layers</a><a href="#listen">Operator screens</a><a href="#range">Finding range</a><a href="#hunt">The hunt</a><a href="#ww2">WWII</a><a href="#game">Game vs real</a><a href="#quiz">Quiz</a><a href="#more">Go further</a>
+<a href="#ping">Active vs passive</a><a href="#layers">Layers</a><a href="#listen">Operator screens</a><a href="#range">Finding range</a><a href="#hunt">The hunt</a><a href="#torpedoes">Torpedoes</a><a href="#fight">Ship vs sub</a><a href="#real">Real fights</a><a href="#ww2">WWII</a><a href="#game">Game vs real</a><a href="#quiz">Quiz</a><a href="#more">Go further</a>
 </nav>
 
 <section class="band" id="ping">
@@ -395,6 +437,180 @@ ul.plain li{margin-bottom:10px}
 </div>
 </section>
 
+<section class="band deep" id="torpedoes">
+<div class="wrap">
+<h2>Torpedoes are small robot submarines</h2>
+<p class="lede">A modern torpedo carries its own sonar. It is steered for most of its run, then finds the target by itself. Almost every fight between a ship and a submarine is settled by one.</p>
+<figure class="tsvg">
+<div class="scroll">
+<svg viewBox="0 0 960 236" role="img" aria-label="Side view of a heavyweight torpedo. From the nose back: a sonar seeker that listens or pings in a cone ahead, the warhead, the guidance computer, the fuel or battery, the engine and a pump-jet propeller, with a thin guidance wire trailing back to the submarine." style="min-width:740px">
+<defs>
+<linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbe4e7"/><stop offset=".55" stop-color="#9eacb2"/><stop offset="1" stop-color="#5f6d74"/></linearGradient>
+</defs>
+<path d="M886,118 L960,66 L960,170Z" fill="#dff7fb" opacity=".12"/>
+<path d="M886,118 L960,66 M886,118 L960,170" stroke="#dff7fb" stroke-opacity=".5" stroke-dasharray="5 6"/>
+<path d="M150,120 C124,128 104,106 76,114 S26,128 0,118" stroke="#dff7fb" stroke-width="1.6" fill="none" opacity=".85"/>
+<path d="M262,92 L832,92 C868,92 886,104 886,118 C886,132 868,144 832,144 L262,144 L172,134 L172,102Z" fill="url(#gT)"/>
+<path d="M702,92 L822,92 L822,144 L702,144Z" fill="#f2603f" opacity=".55"/>
+<g stroke="#3b4b52" stroke-width="2"><line x1="822" y1="92" x2="822" y2="144"/><line x1="702" y1="92" x2="702" y2="144"/><line x1="602" y1="92" x2="602" y2="144"/><line x1="382" y1="92" x2="382" y2="144"/><line x1="262" y1="92" x2="262" y2="144"/></g>
+<path d="M214,98 L192,72 L180,72 L192,100Z M214,138 L192,164 L180,164 L192,136Z" fill="#8b989e"/>
+<rect x="148" y="100" width="26" height="36" rx="5" fill="#6c7a80" stroke="#3b4b52"/>
+<g stroke="#a3bcc3" stroke-width="1.5"><line x1="856" y1="56" x2="856" y2="94"/><line x1="652" y1="56" x2="652" y2="92"/><line x1="322" y1="56" x2="322" y2="92"/><line x1="762" y1="144" x2="762" y2="182"/><line x1="492" y1="144" x2="492" y2="182"/><line x1="161" y1="136" x2="161" y2="182"/></g>
+<text x="856" y="46" text-anchor="middle" class="lbl">Sonar seeker</text>
+<text x="652" y="46" text-anchor="middle" class="lbl">Guidance computer</text>
+<text x="322" y="46" text-anchor="middle" class="lbl">Engine</text>
+<text x="762" y="202" text-anchor="middle" class="lbl red">Warhead</text>
+<text x="492" y="202" text-anchor="middle" class="lbl">Fuel or battery</text>
+<text x="161" y="202" text-anchor="middle" class="lbl">Pump-jet</text>
+<text x="4" y="94" class="lbl">Guidance wire</text>
+</svg>
+</div>
+<figcaption>A heavyweight torpedo, simplified: about 6 m long. A lightweight one has the same parts at about half the length, and no wire.</figcaption>
+</figure>
+<div class="cols">
+<div>
+<h3>Two sizes</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th></th><th>Heavyweight</th><th>Lightweight</th></tr></thead>
+<tbody>
+<tr><td>Width</td><td>533 mm (21 in)</td><td>324 mm (12.75 in)</td></tr>
+<tr><td>Fired by</td><td>Submarines, and some ships</td><td>Helicopters, patrol aircraft, ships' deck tubes, or thrown by rocket (ASROC)</td></tr>
+<tr><td>Example</td><td>US Mk 48</td><td>US Mk 54</td></tr>
+<tr><td>Warhead</td><td>About 290 kg</td><td>About 44 kg</td></tr>
+<tr><td>Speed</td><td>About 55 knots, reportedly</td><td>Over 40 knots</td></tr>
+<tr><td>Reach</td><td>Around 38 km is often quoted; the real figures are secret</td><td>About 9 km</td></tr>
+<tr><td>Guided by</td><td>A wire from the submarine, then its own sonar</td><td>Its own sonar, from where it lands</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Published figures for torpedoes are rough and often contradict each other.</p>
+</div>
+<div>
+<h3>How a submarine's shot goes</h3>
+<ol class="tsteps">
+<li><strong>Solve.</strong> The fire-control team needs the target's range, course and speed, usually from minutes of target motion analysis.</li>
+<li><strong>Run in slow and quiet.</strong> The torpedo leaves the tube at a modest speed, so it's hard to hear, unreeling a hair-thin wire from both ends. Down the wire, the crew steer it using the submarine's big sonar, which hears far better than the torpedo's small one.</li>
+<li><strong>Sprint and switch on.</strong> A few kilometres out, it speeds up and turns on its own seeker, which listens or pings in a cone ahead. Its own speed deafens it, the same trade-off the frigate has.</li>
+<li><strong>Home.</strong> Once it locks on, it steers itself. If it misses, it can turn back and search again. If the wire breaks, it carries on alone.</li>
+</ol>
+<p><strong>Wake homers</strong> are different. The Soviet and Russian 53-65 family look upward for the bubbles of a ship's wake and weave along it until they reach the stern. They ignore noise, so the usual decoys don't fool them.</p>
+</div>
+</div>
+<h3 style="margin-top:18px">How it sinks a ship</h3>
+<p>A modern torpedo doesn't hit the side. It explodes a few metres under the keel. The blast makes a huge gas bubble that heaves the middle of the ship up, then collapses and leaves it unsupported. The hull girder snaps.</p>
+<figure class="bsvg">
+<div class="scroll">
+<svg viewBox="0 0 900 230" role="img" aria-label="Three side views of a ship. First, a torpedo explodes below the middle of its keel. Second, a gas bubble pushes the middle of the hull upward. Third, the bubble collapses, the middle drops, and the ship breaks into two halves in a V." style="min-width:690px">
+<defs><linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d4251"/><stop offset="1" stop-color="#03161d"/></linearGradient></defs>
+<rect y="84" width="900" height="146" fill="url(#gB)"/>
+<line x1="0" y1="84" x2="900" y2="84" stroke="#86cbd7" stroke-opacity=".6"/>
+<g fill="#b3bec3"><path d="M34,74 L266,74 L256,100 L44,100Z"/><rect x="118" y="56" width="58" height="18"/><rect x="146" y="44" width="14" height="12"/></g>
+<g stroke="#f2603f" stroke-width="3"><line x1="150" y1="150" x2="150" y2="124"/><line x1="150" y1="150" x2="172" y2="136"/><line x1="150" y1="150" x2="128" y2="136"/><line x1="150" y1="150" x2="176" y2="156"/><line x1="150" y1="150" x2="124" y2="156"/></g>
+<circle cx="150" cy="150" r="9" fill="#f2603f"/>
+<g fill="#b3bec3"><path d="M334,82 Q450,46 566,82 L556,106 Q450,74 344,106Z"/><rect x="421" y="46" width="58" height="18"/></g>
+<circle cx="450" cy="156" r="46" fill="#dff7fb" fill-opacity=".18" stroke="#dff7fb" stroke-opacity=".7"/>
+<g fill="#b3bec3"><path d="M630,66 L748,98 L742,118 L636,88Z"/><path d="M870,66 L752,98 L758,118 L864,88Z"/></g>
+<path d="M738,196 C742,150 744,120 750,60 C756,120 758,150 762,196Z" fill="#dff7fb" fill-opacity=".35"/>
+<text x="150" y="26" text-anchor="middle" class="lbl">1. Blast under the keel</text>
+<text x="450" y="26" text-anchor="middle" class="lbl">2. The bubble lifts the middle</text>
+<text x="750" y="26" text-anchor="middle" class="lbl">3. It collapses: the back breaks</text>
+<text x="450" y="222" text-anchor="middle" class="lbl">gas bubble</text>
+</svg>
+</div>
+<figcaption>In a 1999 exercise, a single Mk 48 fired by the submarine HMAS Farncomb broke the retired destroyer escort HMAS Torrens in two.</figcaption>
+</figure>
+<h3 style="margin-top:22px">How a ship fights back</h3>
+<ul class="plain two">
+<li><strong>Hear it.</strong> A torpedo sprinting at 50 knots is loud and high-pitched; on its quiet run it may be heard only a few kilometres out. The first to hear it shouts “Torpedo, torpedo, torpedo!” with the bearing.</li>
+<li><strong>Turn away and run.</strong> Put it astern and go to full speed. Head-on, a 50-knot torpedo closes on a 30-knot ship at 80 knots; from behind, at only 20. From 3 km astern it then needs about five minutes and 7.5 km of extra run to catch up, and it may run out of fuel first.</li>
+<li><strong>Decoy it.</strong> Ships tow noisemakers such as the US Nixie (AN/SLQ-25) on a cable astern. It sounds like a ship to a listening seeker and sends back a fake echo to a pinging one. Ships usually carry two, so there's a spare.</li>
+<li><strong>Shoot back.</strong> Fire a torpedo down the bearing the threat came from. The submarine has to run, and running often means cutting the wire to its own torpedo.</li>
+<li><strong>Shoot it down.</strong> Anti-torpedo torpedoes, which hunt the incoming one, have been tested, but the US Navy's didn't enter service as planned. Against a wake homer, only hearing it early, running and killing the submarine help.</li>
+</ul>
+<p class="note try"><strong>War Thunder:</strong> torpedoes there are mostly fired like WWII ones: straight-runners aimed with a lead marker, and forum players report that even homing ones often run straight. Real modern torpedoes steer themselves, so a real fight turns on hearing, decoys and running, not on aim.</p>
+</div>
+</section>
+
+<section class="band" id="fight">
+<div class="wrap">
+<h2>Ship versus submarine: play out a fight</h2>
+<p class="lede">A fight between a frigate and a submarine is a contest of hearing. Whoever hears the other first, and works out where it is, usually wins. Set the scene, press Play, then run 500 fights to see how the odds move.</p>
+<ol class="phases">
+<li><strong>1. Listen</strong>Both sides listen. The submarine is slow and quiet, so it usually hears the frigate first, often from 15 km or more.</li>
+<li><strong>2. Get ahead</strong>A submarine slower than its target can't chase it. It can only attack from a wedge ahead of the frigate, its <em>limiting lines of approach</em>.</li>
+<li><strong>3. Solve</strong>Both need minutes of bearings (target motion analysis) to know where the other is. Pinging gives the frigate a range at once, but tells the submarine exactly where the frigate is.</li>
+<li><strong>4. Shoot</strong>The submarine fires a heavyweight from well inside its reach. The frigate's best answer is its helicopter, which can drop a lightweight torpedo right on top of a contact.</li>
+<li><strong>5. Survive</strong>The frigate hears the torpedo, turns away, runs, decoys it and shoots back down the bearing. The submarine runs from that torpedo, often cutting its own torpedo's wire.</li>
+</ol>
+<div class="cols flip">
+<div>
+<canvas id="fightCv" role="img" aria-label="Map of the fight seen from above, north up. The event log below it describes everything that happens."></canvas>
+<ul class="legend" aria-hidden="true">
+<li><svg viewBox="0 0 26 12"><line x1="0" y1="6" x2="26" y2="6" stroke="#dff7fb" stroke-width="2"/></svg>Frigate</li>
+<li><svg viewBox="0 0 26 12"><line x1="0" y1="6" x2="26" y2="6" stroke="#f2603f" stroke-width="2"/></svg>Submarine</li>
+<li><svg viewBox="0 0 26 12"><line x1="0" y1="6" x2="26" y2="6" stroke="#f2603f" stroke-width="1.5" stroke-dasharray="3 4"/></svg>Submarine hears the frigate</li>
+<li><svg viewBox="0 0 26 12"><line x1="0" y1="6" x2="26" y2="6" stroke="#dff7fb" stroke-width="1.5" stroke-dasharray="3 4"/></svg>Frigate holds the submarine</li>
+<li><svg viewBox="0 0 26 12"><circle cx="13" cy="6" r="4" fill="none" stroke="#a9b5ba" stroke-width="2"/></svg>Helicopter</li>
+</ul>
+<div class="row fplay">
+<button id="fPlay" class="go">Play</button>
+<label class="fscrub" for="fT"><span class="sr">Time in the fight</span><input type="range" id="fT" min="0" max="1000" step="1" value="0"></label>
+<button id="fNew">New fight</button>
+</div>
+<p class="out" id="fOut" aria-live="polite"></p>
+<ol class="flog" id="fLog" aria-label="What happens in this fight"></ol>
+</div>
+<div class="ctl">
+<label for="fSpd">Frigate's speed <output id="fSpdOut">12 knots</output></label>
+<input type="range" id="fSpd" min="8" max="30" step="1" value="12">
+<span class="glabel" id="fSearchL">It searches by</span>
+<div class="seg" id="fSearch" role="group" aria-labelledby="fSearchL"><button data-v="passive">Listening</button><button data-v="active">Pinging</button></div>
+<span class="glabel" id="fHeloL">Its helicopter</span>
+<div class="seg" id="fHelo" role="group" aria-labelledby="fHeloL"><button data-v="none">None</button><button data-v="deck">On deck</button><button data-v="air">In the air</button></div>
+<label class="chk"><input type="checkbox" id="fDecoy" checked> It tows torpedo decoys</label>
+<span class="glabel" id="fSubL">The submarine</span>
+<div class="seg" id="fSub" role="group" aria-labelledby="fSubL"><button data-v="ssk">Diesel-electric</button><button data-v="ssn">Nuclear</button></div>
+<span class="glabel" id="fTorpL">Its torpedo homes on</span>
+<div class="seg" id="fTorp" role="group" aria-labelledby="fTorpL"><button data-v="acoustic">Sound</button><button data-v="wake">The wake</button></div>
+<h3 class="small">Who hears whom</h3>
+<div id="fHear" class="mlist"></div>
+<h3 class="small">Now run 500 fights</h3>
+<p class="note" style="margin-bottom:10px">Each run uses the same 500 starting positions, so the differences come from your settings.</p>
+<button id="fRun" class="go">Run 500 fights</button>
+<p class="out" id="fRunOut" aria-live="polite"></p>
+<div id="fTally" class="mlist"></div>
+</div>
+</div>
+<p class="try"><strong>Try this:</strong> run 500 fights with the defaults. Then change one thing at a time and run again: put the helicopter in the air, turn the decoys off, switch to pinging, or give the submarine a wake-homing torpedo. Before each run, guess which bar will move.</p>
+<p class="note">A teaching toy, not a prediction. The numbers are invented but plausible, the ocean is uniform (no layers or convergence zones), each side follows simple fixed tactics, and it's one frigate against one submarine. Real fights involve several ships, aircraft and submarines, rules of engagement, and far more confusion.</p>
+</div>
+</section>
+
+<section class="band haze" id="real">
+<div class="wrap">
+<h2>What real fights looked like</h2>
+<p>Few submarine attacks on warships since 1945 are well documented. These three each show a piece of the model above.</p>
+<div class="cases">
+<article>
+<h3>1971: INS Khukri</h3>
+<p>During the Indo-Pakistani war, the Indian anti-submarine frigates Khukri and Kirpan were sent to hunt a Pakistani submarine detected off Diu. The submarine, PNS Hangor, a French-built Daphné-class diesel boat, heard them first. On 9 December it fired at Kirpan and missed, then hit Khukri, which sank within minutes; 18 officers and 176 sailors died. Hangor got home safely. Accounts differ on the exact sequence.</p>
+<p class="lesson"><strong>The lesson:</strong> the hunter can become the hunted. A quiet diesel boat hears a frigate long before the frigate hears it, as in the model's default fight. It was the first warship sunk by a submarine since the Second World War.</p>
+</article>
+<article>
+<h3>1982: The Falklands</h3>
+<p>On 2 May the British nuclear submarine HMS Conqueror sank the Argentine cruiser General Belgrano with WWII-design Mk 8 straight-running torpedoes, chosen over the newer wire-guided Tigerfish because of doubts about its reliability; 323 of her crew died. The Argentine diesel submarine San Luis attacked British ships but scored no hits: its fire-control computer had failed and its torpedoes' guidance wires broke. One account says a torpedo may have hit a decoy towed by HMS Arrow. British ships and helicopters attacked many contacts that turned out to be whales or wrecks.</p>
+<p class="lesson"><strong>The lesson:</strong> real torpedoes fail, decoys matter, and classification is hard.</p>
+</article>
+<article>
+<h3>2010: ROKS Cheonan</h3>
+<p>The South Korean corvette Cheonan broke in two in the Yellow Sea on 26 March 2010; 46 sailors died. A South Korean-led investigation with international experts concluded that a North Korean torpedo exploded beneath her and that its shock wave and bubble split the hull. North Korea denied it, and some analysts dispute the findings.</p>
+<p class="lesson"><strong>The lesson:</strong> what an explosion under the keel does, and how hard shallow, noisy coastal water makes it to hear a small submarine.</p>
+</article>
+</div>
+</div>
+</section>
+
 <section class="band deep" id="ww2">
 <div class="wrap">
 <h2>In War Thunder's era, sonar was one beam aimed by hand</h2>
@@ -410,7 +626,7 @@ ul.plain li{margin-bottom:10px}
 </div>
 <figure class="ww2svg">
 <div class="scroll">
-<svg viewBox="0 0 900 250" role="img" aria-label="Side view of a WWII escort at three moments: first its sonar beam holds a U-boat; closer in, the U-boat is below the beam and contact is lost; finally the escort drops depth charges overhead while the U-boat has already turned away." style="min-width:640px">
+<svg viewBox="0 0 900 250" role="img" aria-label="Side view of a WWII escort at three moments: first its sonar beam holds a U-boat; closer in, the U-boat is below the beam and contact is lost; finally the escort drops depth charges overhead while the U-boat has already turned away." style="min-width:690px">
 <defs>
 <linearGradient id="gW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d4251"/><stop offset="1" stop-color="#03161d"/></linearGradient>
 <symbol id="esc" viewBox="0 0 84 30"><path d="M2,20 L70,18 L82,13 L76,27 L6,27Z" fill="#b3bec3"/><rect x="30" y="9" width="22" height="9" fill="#c3cdd1"/><rect x="44" y="3" width="8" height="6" fill="#8b989e"/><rect x="22" y="12" width="6" height="6" fill="#8b989e"/><path d="M2,24 L80,24" stroke="#5f6d74" stroke-width="2"/></symbol>
@@ -455,6 +671,7 @@ ul.plain li{margin-bottom:10px}
 <tr><td>Depth</td><td>Deeper is quieter.</td><td>Depth doesn't silence a submarine. It matters because of the layer (hidden from the bow sonar, not from sensors lowered below it) and because water pressure delays propeller cavitation, so a deep submarine can go faster quietly.</td></tr>
 <tr><td>Your own speed</td><td>Detection is about how much noise the submarine makes.</td><td>The hunter's noise matters just as much: at speed your own sonar goes deaf, so hunters slow down to listen.</td></tr>
 <tr><td>Time and certainty</td><td>Seconds to minutes; a detection is a submarine.</td><td>Hours to days. Most contacts are whales, fishing boats, merchant ships or noise, and verdicts are graded from possible to certain submarine.</td></tr>
+<tr><td>Torpedoes</td><td>Mostly aimed by hand with a lead marker. Players on the forum report that even homing torpedoes often run straight.</td><td>Steered down a wire for most of the run, then home with their own sonar. Ships survive by hearing them early, decoys, running and shooting back.</td></tr>
 <tr><td>Who does it</td><td>One player, one button.</td><td>A team: operators, supervisor, evaluator, tactical action officer and helicopter crew, often with patrol aircraft and friendly submarines.</td></tr>
 </tbody>
 </table>
@@ -465,7 +682,7 @@ ul.plain li{margin-bottom:10px}
 <section class="band" id="quiz">
 <div class="wrap">
 <h2>Check yourself</h2>
-<p>Eight questions, one for each idea on the page. Answer before you peek.</p>
+<p>Eleven questions, one for each idea on the page. Answer before you peek.</p>
 <ol class="quiz" id="quizList">
 <li><h3>1. Your passive sonar holds a contact on bearing 045°. How far away is it?</h3><div class="opts">
 <button>About 10 km, a typical passive range</button>
@@ -515,6 +732,24 @@ ul.plain li{margin-bottom:10px}
 <button>Depth charges jam the sonar before they explode</button>
 <button>U-boats fired decoys</button>
 </div><p class="why" hidden>The beam pointed almost horizontally, so a deep target passed under it in the last few hundred metres. Ahead-throwing weapons like Hedgehog fixed that.</p></li>
+<li><h3>9. A diesel submarine creeping at 4 knots hears a frigate 25 km away, steaming past at 20 knots. What decides whether it gets a shot?</h3><div class="opts">
+<button>Its torpedo's maximum range</button>
+<button data-c>Whether it's ahead of the frigate and near its track: too slow to chase, it can only attack from inside its limiting lines</button>
+<button>How deep it is</button>
+<button>Whether the frigate is pinging</button>
+</div><p class="why" hidden>A submarine slower than its target can't chase it. It can only reach a target that comes to it, from a wedge ahead called the limiting lines of approach. The faster the frigate, the narrower the wedge.</p></li>
+<li><h3>10. A torpedo is homing on your ship's wake, not its noise. What still helps?</h3><div class="opts">
+<button>Streaming your towed decoy</button>
+<button>Stopping your engines to go quiet</button>
+<button data-c>Hearing it early, turning away and running so it may run out of fuel, and attacking the submarine</button>
+<button>Pinging it with active sonar</button>
+</div><p class="why" hidden>A wake homer follows the trail of bubbles behind the ship, so a noisemaker means nothing to it, and stopping just makes you easier to reach. Running turns the attack into a long stern chase.</p></li>
+<li><h3>11. Why do modern torpedoes explode under a ship rather than against its side?</h3><div class="opts">
+<button>To get past its armour belt</button>
+<button data-c>The gas bubble heaves the middle of the ship up, then collapses and drops it, breaking its back</button>
+<button>So the crew can't see it coming</button>
+<button>Because torpedoes run too deep to hit the side</button>
+</div><p class="why" hidden>An explosion under the keel uses the water as a hammer: the bubble lifts the hull, then leaves it unsupported. One heavyweight broke HMAS Torrens in two in 1999.</p></li>
 </ol>
 <p class="score" id="quizScore" aria-live="polite"></p>
 <button id="quizReset">Start the quiz again</button>
@@ -522,31 +757,65 @@ ul.plain li{margin-bottom:10px}
 </section>
 
 <footer class="band deep" id="more">
-<div class="wrap cols">
-<div>
+<div class="wrap">
 <h2>Go further</h2>
-<h3>Play something more realistic</h3>
+<p>Hand-picked places to keep learning, roughly from easy to deep. Everything under “Free to read” costs nothing.</p>
+<div class="res">
+<div>
+<h3>Free to read</h3>
 <ul class="plain">
-<li><strong>Dangerous Waters</strong> (Sonalysts, 2005) puts you at the sonar and fire-control stations of a frigate, a helicopter, a patrol aircraft and several submarines: waterfalls, grams, TMA and all.</li>
-<li><strong>Sea Power</strong> and <strong>Command: Modern Operations</strong> are modern naval wargames that model layers and convergence zones.</li>
-<li><strong>Cold Waters</strong> is lighter, but has layers and basic TMA.</li>
+<li><a href="https://dosits.org">Discovery of Sound in the Sea</a> (University of Rhode Island): the friendliest introduction to how sound moves through the ocean.</li>
+<li><a href="https://man.fas.org/dod-101/navy/docs/fun/part08.htm">Principles of Underwater Sound</a>, chapter 8 of the US Navy textbook <em>Fundamentals of Naval Weapons Systems</em>, hosted by the Federation of American Scientists: the sonar equation, layers and convergence zones, with worked numbers.</li>
+<li>Naval engineering course notes on <a href="https://man.fas.org/dod-101/navy/docs/es310/uw_acous/uw_acous.htm">underwater acoustics</a> and <a href="https://man.fas.org/dod-101/navy/docs/es310/asw_sys/asw_sys.htm">anti-submarine warfare systems</a> from the same site: towed arrays, sonobuoys and torpedoes.</li>
+<li>Owen R. Coté Jr., <a href="https://ssp.mit.edu/publications/2003/the-third-battle"><em>The Third Battle</em></a> (US Naval War College, 2003): how quiet submarines and passive sonar shaped the Cold War hunt.</li>
+<li>The War Zone on <a href="https://www.twz.com/36885/how-warships-above-the-waves-hunt-for-enemy-submarines-down-below">how warships hunt submarines</a>, and a <a href="https://www.twz.com/35603/veteran-submariner-on-how-sonar-crews-tirelessly-hunt-enemies-they-cant-even-see">veteran submariner on how sonar crews work</a>.</li>
+<li>H I Sutton's Covert Shores: a <a href="https://www.hisutton.com/Guide-to-heavyweight-533mm-torpedoes.html">guide to heavyweight torpedoes</a> and <a href="https://hisutton.com/Belgrano_1982.html">the sinking of the Belgrano</a>.</li>
+<li>War on the Rocks on <a href="https://warontherocks.com/2025/12/shallow-waters-big-lessons-what-the-falklands-war-reveals-about-submarine-warfare/">what the Falklands War reveals about submarine warfare</a> (2025).</li>
 </ul>
-<h3>Read</h3>
+<h3>Watch</h3>
 <ul class="plain">
-<li><a href="https://dosits.org">Discovery of Sound in the Sea</a> (University of Rhode Island): free and excellent on how sound moves through the ocean.</li>
-<li>Robert J. Urick, <em>Principles of Underwater Sound</em>: the classic textbook, sonar equation included.</li>
-<li>Sherry Sontag and Christopher Drew, <em>Blind Man's Bluff</em>: the Cold War submarine-hunting story.</li>
+<li><strong>Sub Brief</strong>, Aaron Amick's YouTube channel: a retired US Navy submarine sonar technician explains sonar and tactics, often through games. <a href="https://www.twz.com/24638/retired-submariner-turned-gamer-gives-amazing-video-explainers-on-sub-tactics-and-tech">More about it</a>.</li>
+<li><strong>Greyhound</strong> (2020), from C. S. Forester's novel <em>The Good Shepherd</em>: a WWII convoy escort's sonar team at work. The procedures are grounded; the U-boat's radio taunts are invented.</li>
+<li><strong>The Enemy Below</strong> (1957), a destroyer-versus-U-boat duel, and <strong>Das Boot</strong> (1981), the U-boat's side of a depth-charge attack. Both are dramatised.</li>
+</ul>
+<h3>Visit</h3>
+<ul class="plain">
+<li><a href="https://ussslater.org/">USS Slater</a> in Albany, New York: the last Second World War destroyer escort afloat in the US, restored to her 1945 fit.</li>
 </ul>
 </div>
 <div>
-<h3>About the models</h3>
+<h3>Books</h3>
+<ul class="plain">
+<li>Robert J. Urick, <em>Principles of Underwater Sound</em>: the classic textbook, sonar equation included.</li>
+<li>Sherry Sontag and Christopher Drew, <em>Blind Man's Bluff</em>: the Cold War submarine-hunting story.</li>
+<li>Iain Ballantyne, <a href="https://www.hachette.co.uk/titles/iain-ballantyne/hunter-killers/9781409139010/"><em>Hunter Killers</em></a>: British submarine commanders in the Cold War.</li>
+<li>Admiral Sandy Woodward, <em>One Hundred Days</em>: the Falklands task-force commander's memoir, with the submarine threat throughout.</li>
+<li>Tom Clancy, <em>Red Storm Rising</em>: a novel, but its frigate and convoy chapters give a good feel for a Cold War submarine hunt.</li>
+</ul>
+<h3>Play</h3>
+<ul class="plain">
+<li><strong>Dangerous Waters</strong> (Sonalysts, 2005) puts you at the sonar and fire-control stations of a frigate, a helicopter, a patrol aircraft and several submarines: waterfalls, grams, TMA and all. Sonalysts' older <strong>688(I) Hunter/Killer</strong> and <strong>Sub Command</strong> work the same way.</li>
+<li><strong>Sea Power</strong> and <strong>Command: Modern Operations</strong> are modern naval wargames that model layers and convergence zones. <strong>Cold Waters</strong> is lighter, but has layers and basic TMA.</li>
+<li><a href="https://store.steampowered.com/app/490920"><strong>UBOAT</strong></a> (2024) and <strong>Wolfpack</strong> (multiplayer, with players at the crew stations) put you aboard a WWII U-boat, hydrophones and all. <strong>Silent Hunter III</strong> with community mods is the old favourite, and the <a href="https://www.subsim.com/">Subsim</a> forums are the place to ask questions.</li>
+</ul>
+<h3>Go deep</h3>
+<ul class="plain">
+<li>University textbooks: Xavier Lurton, <em>An Introduction to Underwater Acoustics</em>; Michael Ainslie, <em>Principles of Sonar Performance Modelling</em>; Jensen, Kuperman, Porter and Schmidt, <em>Computational Ocean Acoustics</em>.</li>
+<li>MIT OpenCourseWare's free lecture notes for <a href="https://ocw.mit.edu/courses/2-068-computational-ocean-acoustics-13-853-spring-2003/">Computational Ocean Acoustics</a> and <a href="https://ocw.mit.edu/courses/2-682-acoustical-oceanography-spring-2012/">Acoustical Oceanography</a>.</li>
+<li><a href="https://avc-adelaide.github.io/bellhop">Bellhop</a>, the free ray-tracing program researchers use: the grown-up version of this page's Layers section.</li>
+</ul>
+</div>
+</div>
+<h3 style="margin-top:26px">About the models</h3>
+<div class="res">
 <p class="note">Everything here is simplified for teaching. The ping uses the sonar equation with spherical spreading. The ocean is a ray trace through two made-up but typical sound-speed profiles over a 5 km deep, flat bottom, without absorption, diffraction or scattering. The waterfall's noise and frequencies are invented. The TMA solver fits a straight-line target track to noisy bearings by least squares. None of it predicts real sonar performance.</p>
-<p class="note">War Thunder details come from Gaijin's <a href="https://warthunder.com/en/news/10344-event-testing-submarines-in-war-thunder-en">submarine test announcement</a> and <a href="https://forum.warthunder.com/t/update-2-61-0-63/369424">Update 2.61.0.63 notes</a>.</p>
+<p class="note">The fight uses the passive sonar equation in a uniform ocean, with invented noise levels for each speed. Each side follows fixed tactics: the submarine closes once it hears the frigate and fires after minutes of bearings; the frigate needs five minutes of towed-array bearings for a range, and its helicopter takes 10 minutes to launch. Decoys fool a sound-homing torpedo 60% of the time. War Thunder details come from Gaijin's <a href="https://warthunder.com/en/news/10344-event-testing-submarines-in-war-thunder-en">submarine test announcement</a>, <a href="https://forum.warthunder.com/t/update-2-61-0-63/369424">Update 2.61.0.63 notes</a> and player reports on the forum.</p>
 </div>
 </div>
 </footer>
 
 <script src="js/physics.js"></script>
+<script src="js/combat.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
