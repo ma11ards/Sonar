@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How warship sonar works</title>
+<meta name="claude:search" content="An interactive explainer on how warship sonar works and how crews operate it, compared with War Thunder's simplified naval sonar. Readers ping a submarine, drag it under a thermal layer in a ray-traced ocean, read a scrolling sonar waterfall and narrowband gram, solve a bearings-only target motion analysis and take a quiz. Deep ocean-blue pages with haze-gray ship drawings, like a naval training manual with working models.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#062a35;--deep:#041d26;--ink:#e8f2f4;--mute:#a3bcc3;--line:#21596a;--foam:#dff7fb;--teal:#2c8ea3;--haze:#a9b5ba;--hazeInk:#0f1b20;--hazeMute:#34464d;--red:#f2603f}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0 0 .45em}
+h1{font-size:clamp(40px,5.4vw,52px)}
+h2{font-size:clamp(30px,3.8vw,42px);max-width:24ch}
+h3{font-size:24px}
+p,li{max-width:68ch}
+p{margin:0 0 1em}
+a{color:var(--foam);text-underline-offset:3px}
+strong{font-weight:600}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.deep{background:var(--deep)}
+.haze{background:var(--haze);color:var(--hazeInk)}
+.haze a{color:var(--hazeInk)}
+.lede{font-size:19px;color:var(--ink);max-width:62ch}
+.note{font-size:15px;color:var(--mute)}
+.haze .note{color:var(--hazeMute)}
+.try{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.try strong{color:var(--foam)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+@media(min-width:980px){.cols{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.cols.flip{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.scroll{overflow-x:auto}
+.scroll a{flex:none}
+code{overflow-wrap:anywhere}
+nav.scroll{display:flex;gap:6px;white-space:nowrap;padding:10px max(5vw,16px);background:var(--deep);border-block:1px solid var(--line)}
+nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500;font-size:16px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--line)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+button,input,select{font:inherit}
+:focus-visible{outline:3px solid var(--foam);outline-offset:2px}
+.haze :focus-visible{outline-color:var(--hazeInk)}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font-weight:600;font-size:16px}
+button:hover{background:#0d3b49}
+button[aria-pressed=true]{background:var(--foam);color:var(--deep);border-color:var(--foam)}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button.go:hover{background:#d94e30}
+button:disabled{opacity:.5;cursor:default}
+.seg,.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:16px}
+label output{font-weight:500;color:var(--mute);margin-left:6px}
+input[type=range]{width:100%;height:44px;margin:0 0 6px;accent-color:var(--foam);background:transparent}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}
+.chk input{width:22px;height:22px;accent-color:var(--foam)}
+canvas{display:block;width:100%;border-radius:10px;background:#03161d}
+.ctl{display:flex;flex-direction:column}
+.out{font-size:16px;min-height:3.2em}
+.out b{color:var(--foam);font-weight:600}
+.out .bad{color:var(--red)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
+@media(min-width:1060px){.hero{grid-template-columns:minmax(0,13fr) minmax(0,6fr)}}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--mute);margin-top:8px}
+.heroFig .scroll svg{min-width:660px}
+svg{display:block;width:100%;height:auto}
+.lbl{font:600 17px Barlow,system-ui,sans-serif;fill:var(--mute)}
+.lbl.red{fill:var(--red)}
+#hero .rays [data-s]{opacity:0;transition:opacity .35s}
+#hero .rays path{stroke-dasharray:7 9;animation:flow 1.6s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-32}}
+#hero .shadow{opacity:0;transition:opacity .35s}
+#hero[data-sensor=bow] .shadow{opacity:1}
+#hero[data-sensor=bow] [data-s=bow],#hero[data-sensor=vds] [data-s=vds],#hero[data-sensor=tow] [data-s=tow],#hero[data-sensor=dip] [data-s=dip]{opacity:1}
+#hero[data-sensor=bow] [data-l=bow],#hero[data-sensor=vds] [data-l=vds],#hero[data-sensor=tow] [data-l=tow],#hero[data-sensor=dip] [data-l=dip]{fill:#fff;font-weight:700}
+.sensors{display:grid;gap:8px}
+.sensor{display:block;text-align:left;padding:12px 14px;font-weight:400;line-height:1.4;border-color:transparent;background:#0a3340}
+.sensor strong{display:block;font:600 21px "Barlow Condensed",Barlow,sans-serif;margin-bottom:2px}
+.sensor span{display:block;font-size:15px;color:var(--mute)}
+.sensor em{display:block;font-style:normal;font-size:15px;margin-top:6px;color:var(--foam)}
+.sensor[aria-pressed=true]{background:var(--foam);color:var(--deep)}
+.sensor[aria-pressed=true] span{color:#24424b}
+.sensor[aria-pressed=true] em{color:#b2361b;font-weight:600}
+
+/* meters */
+.meter{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:0 0 12px}
+.mtop{display:flex;justify-content:space-between;gap:10px;font-size:15px;flex-wrap:wrap}
+.mtop b{font-weight:600}
+.track{position:relative;height:14px;border-radius:7px;background:#0d3b49}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--foam)}
+.track i.red{background:var(--red)}
+.track s{position:absolute;top:-4px;bottom:-4px;width:3px;background:#fff;border-radius:2px}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:0 0 10px;font-size:15px}
+.cmp strong{font-size:22px;font-family:"Barlow Condensed",Barlow,sans-serif}
+
+/* waterfall */
+.screens{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:760px){.screens{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.screens h3{font-size:19px;margin:0 0 6px;color:var(--mute);font-family:Barlow,sans-serif;font-weight:600}
+#wfCv,#lofCv{height:clamp(240px,34vw,330px);touch-action:manipulation;cursor:crosshair}
+.clist{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:8px}
+.clist li{max-width:none;background:#0a3340;border-radius:10px;padding:10px 12px}
+.clist .seg{margin:8px 0 0}
+.clist button{min-height:40px;padding:0 12px;font-size:15px}
+.clist p{margin:6px 0 0;font-size:15px}
+.ok{color:var(--foam)}
+
+/* rays + tma */
+#pingCv{aspect-ratio:2/1;min-height:220px}
+#rayCv{aspect-ratio:2/1;min-height:260px;touch-action:none;cursor:grab}
+#tmaCv{aspect-ratio:6/5;max-height:560px}
+#tmaErr{height:130px;margin-bottom:8px}
+
+/* hunt steps */
+.steps{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:0}
+.steps>li{max-width:none;display:grid;grid-template-columns:minmax(0,1fr);gap:4px 28px;padding:16px 0;border-top:1px solid #8a979d}
+@media(min-width:820px){.steps>li{grid-template-columns:minmax(0,3fr) minmax(0,8fr)}}
+.steps h3{margin:0;font-size:26px}
+.when{font-size:15px;color:var(--hazeMute);display:block}
+.who{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}
+.who li{font-size:14px;background:#c4cdd1;border-radius:999px;padding:2px 10px;border:0}
+.steps p{margin:0 0 6px}
+.say{font-style:italic;color:var(--hazeMute)}
+.roles{display:grid;grid-template-columns:minmax(0,1fr);gap:10px 28px;padding:0;margin:8px 0 0;list-style:none}
+@media(min-width:760px){.roles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.roles li{max-width:none}
+
+/* table */
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid #8a979d}
+th{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:20px;font-weight:600}
+td:first-child{font-weight:600;width:18%}
+@media(max-width:600px){table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid #8a979d}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start;width:auto}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;font-weight:600;color:var(--hazeMute)}.stack td:empty{display:none}}
+
+/* quiz */
+.quiz{list-style:none;padding:0;margin:0;display:grid;gap:18px;counter-reset:q}
+@media(min-width:900px){.quiz{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.quiz>li{max-width:none;background:#0a3340;border-radius:12px;padding:16px}
+.quiz h3{font:600 18px/1.4 Barlow,sans-serif;margin:0 0 10px}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;font-weight:500;line-height:1.35;padding:10px 14px}
+.opts button.right{background:var(--foam);color:var(--deep);border-color:var(--foam)}
+.opts button.wrong{border-color:var(--red);color:var(--red)}
+.opts button:disabled{opacity:1;cursor:default}
+.opts button:disabled:not(.right):not(.wrong){opacity:.5}
+.why{margin:10px 0 0;font-size:15px;color:var(--mute)}
+.why::before{content:attr(data-v);font-weight:700;color:var(--foam)}
+.score{font:600 24px "Barlow Condensed",Barlow,sans-serif;margin:18px 0 8px}
+.ww2svg{max-width:980px;margin-top:8px}
+.bad{color:var(--red)}
+ul.plain{padding-left:20px}
+ul.plain li{margin-bottom:10px}
+@media (prefers-reduced-motion:reduce){#hero .rays path{animation:none}*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band deep" id="top">
+<div class="wrap">
+<h1>How warship sonar works</h1>
+<p class="lede">Seawater stops radar and light within metres but carries sound for tens of kilometres, so sound is the only way a ship can find a submarine. Real sonar is less like a radar sweep and more like picking out a whisper in a noisy ocean that bends sound. Everything on this page runs live: ping a submarine, hide one under a layer, read an operator's screens and work out a range from bearings alone.</p>
+<div class="hero">
+<figure class="heroFig">
+<div class="scroll">
+<svg id="hero" data-sensor="bow" viewBox="0 0 1000 470" role="img" aria-label="Cross-section of the sea. A destroyer at the surface has a bow sonar above a temperature layer. A variable-depth sonar, a towed array and a helicopter's dipping sonar are lowered below the layer, where a submarine sits in the bow sonar's shadow zone.">
+<defs>
+<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c3542"/><stop offset="1" stop-color="#1f606e"/></linearGradient>
+<linearGradient id="gSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#155b6c"/><stop offset=".45" stop-color="#0a3a47"/><stop offset="1" stop-color="#03161d"/></linearGradient>
+<linearGradient id="gHull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3cdd1"/><stop offset="1" stop-color="#8b989e"/></linearGradient>
+<clipPath id="cBelow"><rect x="0" y="182" width="1000" height="288"/></clipPath>
+<marker id="mArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#dff7fb"/></marker>
+</defs>
+<rect width="1000" height="100" fill="url(#gSky)"/>
+<rect y="100" width="1000" height="370" fill="url(#gSea)"/>
+<rect y="100" width="1000" height="3" fill="#86cbd7" opacity=".35"/>
+<rect y="168" width="1000" height="14" fill="#8fd3df" opacity=".1"/>
+<line x1="0" y1="182" x2="1000" y2="182" stroke="#8fd3df" stroke-opacity=".55" stroke-dasharray="8 7"/>
+<g class="shadow">
+<path clip-path="url(#cBelow)" d="M600,112 C650,150 700,200 780,470 L1000,470 L1000,100 L600,100Z" fill="#000" opacity=".34"/>
+<text x="985" y="440" text-anchor="end" class="lbl">Shadow zone</text>
+</g>
+<text x="992" y="163" text-anchor="end" class="lbl">The layer</text>
+<text x="992" y="142" text-anchor="end" class="lbl">Surface duct</text>
+<g fill="none" stroke="#9aa7ad" stroke-width="1.6">
+<path d="M364,94 C356,160 348,230 340,288"/>
+<path d="M366,97 C320,140 240,190 170,214"/>
+</g>
+<path d="M170,214 L20,232" stroke="#c9d3d7" stroke-width="5" stroke-dasharray="3 6" stroke-linecap="round"/>
+<path d="M326,288 L352,288 Q362,296 352,304 L326,304 Q318,296 326,288Z" fill="#b3bec3"/>
+<path d="M326,288 L320,282 L330,288Z M326,304 L320,310 L330,304Z" fill="#8b989e"/>
+<g class="ship">
+<path d="M374,100 L612,100 L606,108 Q594,116 566,116 L398,114 Q382,110 374,100Z" fill="#46565d"/>
+<path d="M592,110 Q608,106 614,114 Q612,124 598,125 Q586,124 584,117 Q585,112 592,110Z" fill="#1d2a30" stroke="#9aa7ad" stroke-width="1.2"/>
+<path d="M362,86 L604,82 L640,77 L614,100 L374,100Z" fill="url(#gHull)"/>
+<path d="M370,95 L620,95 L614,100 L374,100Z" fill="#5f6d74"/>
+<rect x="412" y="66" width="58" height="20" fill="#b3bec3"/>
+<path d="M462,66 L470,66 L470,86 L462,86Z" fill="#7d8a90"/>
+<path d="M482,84 L482,58 L548,58 L548,48 L578,48 L584,58 L584,84Z" fill="#bcc6ca"/>
+<path d="M576,58 L584,58 L584,84 L576,84Z M572,48 L578,48 L584,58 L576,58Z" fill="#7d8a90"/>
+<rect x="498" y="42" width="20" height="16" fill="#97a3a9"/>
+<line x1="534" y1="10" x2="534" y2="58" stroke="#97a3a9" stroke-width="3"/>
+<line x1="520" y1="24" x2="548" y2="24" stroke="#97a3a9" stroke-width="2"/>
+<path d="M600,82 L600,76 Q606,71 614,73 L616,81Z" fill="#bcc6ca"/>
+<line x1="614" y1="75" x2="637" y2="70" stroke="#bcc6ca" stroke-width="2.5"/>
+<path d="M362,86 L604,82 L640,77 M482,58 L548,58 M548,48 L578,48 M412,66 L470,66" stroke="#e6edf0" stroke-width="1.2" fill="none"/>
+</g>
+<g class="helo">
+<line x1="870" y1="18" x2="990" y2="18" stroke="#c9d3d7" stroke-width="2"/>
+<line x1="922" y1="18" x2="922" y2="25" stroke="#97a3a9" stroke-width="3"/>
+<path d="M896,36 Q898,25 914,24 L944,24 Q956,26 958,34 L958,40 L900,42 Q894,40 896,36Z" fill="url(#gHull)"/>
+<path d="M956,29 L994,25 L994,29 L956,36Z" fill="#b3bec3"/>
+<line x1="994" y1="17" x2="994" y2="36" stroke="#c9d3d7" stroke-width="1.5"/>
+<path d="M910,42 L908,48 M946,42 L948,48" stroke="#97a3a9" stroke-width="2"/>
+<path d="M926,42 L930,222" stroke="#c9d3d7" stroke-width="1.2"/>
+<rect x="924" y="222" width="12" height="16" rx="3" fill="#b3bec3"/>
+</g>
+<g class="sub">
+<path d="M760,267 C760,257 778,254 800,254 L862,254 C880,254 890,260 894,267 C890,274 880,280 862,280 L800,280 C778,280 760,277 760,267Z" fill="#0d171b" stroke="#47656f" stroke-width="1.2"/>
+<path d="M804,254 L809,239 L829,239 L833,254Z" fill="#0d171b" stroke="#47656f" stroke-width="1.2"/>
+<path d="M890,262 L904,256 L904,278 L890,272Z" fill="#0d171b"/>
+</g>
+<g class="rays" fill="none" stroke="#dff7fb" stroke-width="2" stroke-linecap="round">
+<g data-s="bow">
+<path d="M604,110 Q654,128 704,101 Q754,128 804,101 Q854,128 904,101 Q944,122 984,104"/>
+<path d="M604,112 Q640,121 676,101 Q712,121 748,101 Q784,121 820,101 Q856,121 892,101 Q928,121 964,101"/>
+<path d="M600,113 C650,150 700,200 780,470"/>
+<path d="M598,115 C628,170 652,260 690,470"/>
+<path d="M596,116 C610,190 624,300 640,470"/>
+</g>
+<g data-s="vds">
+<path d="M356,294 Q560,250 756,262"/>
+<path d="M356,300 Q560,312 742,352"/>
+<path d="M354,290 Q520,180 700,212"/>
+</g>
+<g data-s="tow">
+<path d="M758,270 Q470,300 176,218" marker-end="url(#mArrow)"/>
+<path d="M758,274 Q440,330 130,226" marker-end="url(#mArrow)"/>
+</g>
+<g data-s="dip">
+<path d="M922,232 Q900,244 886,258"/>
+<path d="M924,236 Q912,266 892,276"/>
+<path d="M938,236 Q960,280 980,320"/>
+</g>
+</g>
+<text x="585" y="140" text-anchor="end" class="lbl" data-l="bow">Bow sonar</text>
+<text x="340" y="334" text-anchor="middle" class="lbl" data-l="vds">Variable-depth sonar</text>
+<text x="95" y="256" text-anchor="middle" class="lbl" data-l="tow">Towed array</text>
+<text x="916" y="210" text-anchor="end" class="lbl" data-l="dip">Dipping sonar</text>
+<text x="826" y="304" text-anchor="middle" class="lbl red">Submarine</text>
+</svg>
+</div>
+<figcaption>A modern anti-submarine ship's sensors, not to scale: the submarine might be 10 km away and 250 m down. Pick a sensor to see where its sound goes.</figcaption>
+</figure>
+<div class="sensors" id="sensorBtns" role="group" aria-label="Choose a sensor">
+<button class="sensor" data-v="bow" aria-pressed="true"><strong>Bow sonar</strong><span>A ring of transducers in a rubber dome under the bow, a few metres down. It pings (active) and listens (passive) at a few kHz. Powerful, but stuck above the layer.</span><em>Here: the submarine is in its shadow zone. More power won't help.</em></button>
+<button class="sensor" data-v="vds" aria-pressed="false"><strong>Variable-depth sonar</strong><span>A transmitter in a towed “fish” that the ship lowers on a cable to below the layer. Lower frequency, around 1–2 kHz, so it reaches further.</span><em>Here: below the layer with the submarine, its pings reach it.</em></button>
+<button class="sensor" data-v="tow" aria-pressed="false"><strong>Towed array</strong><span>A hose of hydrophones hundreds of metres long, towed a kilometre or more astern, away from the ship's own noise. Passive: the ship's long-range ears.</span><em>Here: it hears the submarine, but only as a bearing.</em></button>
+<button class="sensor" data-v="dip" aria-pressed="false"><strong>Helicopter</strong><span>Lowers a dipping sonar below the layer from a hover, or drops sonobuoys: floating hydrophones and pingers that radio back. It searches far from the ship and drops the torpedo.</span><em>Here: it dips beside the contact for an exact fix.</em></button>
+</div>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#ping">Active vs passive</a><a href="#layers">Layers</a><a href="#listen">Operator screens</a><a href="#range">Finding range</a><a href="#hunt">The hunt</a><a href="#ww2">WWII</a><a href="#game">Game vs real</a><a href="#quiz">Quiz</a><a href="#more">Go further</a>
+</nav>
+
+<section class="band" id="ping">
+<div class="wrap cols">
+<div>
+<h2>Pinging finds the submarine, and tells it where you are</h2>
+<p><strong>Active sonar</strong> sends a ping and times the echo. Sound travels about 1,500 m/s in seawater, so range = 1,500 × time ÷ 2, because the sound goes out and back. It gives range and bearing, and it finds even a silent submarine.</p>
+<p>The catch is the trip. Your ping has to reach the submarine, and its weak echo has to come all the way back, losing energy both ways. The submarine only has to hear the ping once, at full strength. So it hears you long before you can hear it, and learns that a warship is hunting and on what bearing.</p>
+<p><strong>Passive sonar</strong> just listens: propellers, pumps, gearboxes, generators. It gives nothing away, but it tells you only a bearing, a direction, not how far.</p>
+<p class="try"><strong>Try this:</strong> ping at 20 km. Before you drag the range to 40 km, predict: how much longer will the echo take, and will it come back at all? Then press Listen and compare what each mode tells you.</p>
+</div>
+<div class="ctl">
+<canvas id="pingCv" role="img" aria-label="Plan view: your ship on the left and a submarine to the east-northeast. Rings show a ping going out and its echo coming back."></canvas>
+<p class="out" id="pingLog" aria-live="polite">Press Ping to send a pulse.</p>
+<label for="pingR">Submarine range <output id="pingROut">20 km</output></label>
+<input type="range" id="pingR" min="2" max="40" step="0.5" value="20">
+<div class="row"><button id="pingBtn" class="go">Ping (active)</button><button id="listenBtn">Listen (passive)</button></div>
+<div class="meter"><div class="mtop"><span>Echo back at your sonar</span><b id="vEcho"></b></div><div class="track"><i id="mEcho"></i><s id="kEcho"></s></div></div>
+<div class="meter"><div class="mtop"><span>Your ping at the submarine</span><b id="vSub"></b></div><div class="track"><i id="mSub" class="red"></i><s id="kSub"></s></div></div>
+<div class="cmp"><span>You can hear the echo out to</span><div class="track"><i id="rEcho"></i></div><strong id="rEchoV"></strong></div>
+<div class="cmp"><span>The submarine hears the ping out to</span><div class="track"><i id="rInt" class="red"></i></div><strong id="rIntV"></strong></div>
+<p class="note">Levels in dB re 1 µPa; the white tick is what each side needs to notice the sound. Illustrative sonar-equation numbers: a 235 dB source (a figure publicly quoted for large hull sonars), a 15 dB submarine echo strength, spherical spreading and absorption at 3.5 kHz. Real ranges depend on the ocean, as the next section shows.</p>
+</div>
+</div>
+</section>
+
+<section class="band deep" id="layers">
+<div class="wrap cols flip">
+<div class="ctl">
+<canvas id="rayCv" tabindex="0" role="img" aria-label="Range and depth cross-section of the ocean showing where sound from the sensor goes, with the sound-speed profile on the left and a draggable submarine."></canvas>
+<p class="out" id="rayOut" aria-live="polite">Computing the sound field…</p>
+<div class="seg" id="seasonBtns" role="group" aria-label="Season"><button data-v="winter" aria-pressed="true">Winter: deep layer</button><button data-v="summer" aria-pressed="false">Summer: shallow layer</button></div>
+<div class="seg" id="viewBtns" role="group" aria-label="View"><button data-v="near" aria-pressed="true">Near: 20 km × 500 m</button><button data-v="far" aria-pressed="false">Far: 120 km × 5 km</button></div>
+<label for="srcD">Sensor depth <output id="srcDOut">7 m</output></label>
+<input type="range" id="srcD" min="5" max="400" step="1" value="7">
+<div class="seg" id="srcBtns" role="group" aria-label="Sensor"><button data-v="7" aria-pressed="true">Bow sonar, 7 m</button><button data-v="200" aria-pressed="false">VDS or towed array, 200 m</button></div>
+<label class="chk"><input type="checkbox" id="showRays" checked> Show individual rays</label>
+<p class="note">Drag or tap to move the submarine; arrow keys work too. Brighter means louder. Ray model with simple layered profiles; real shadow zones are not completely silent, because some sound scatters and diffracts into them.</p>
+</div>
+<div>
+<h2>Sound bends, so the ocean has hiding places</h2>
+<p>Sound speed depends on temperature, pressure and saltiness, from about 1,450 to 1,550 m/s. Sound bends toward slower water, the way a lens bends light, so the shape of the speed-versus-depth curve, the <strong>sound-speed profile</strong> on the left of the plot, decides where sound goes.</p>
+<p>Wind mixes the top of the sea to one temperature. In that mixed layer, speed creeps up with depth because of pressure, so sound bends back up and stays trapped in a <strong>surface duct</strong>. Below it, temperature falls fast in the thermocline (to sailors, <strong>the layer</strong>) and sound bends sharply down. Between the two lies a <strong>shadow zone</strong> that the bow sonar cannot reach, and submarine captains know exactly where it is.</p>
+<p>Deeper still, pressure wins again and sound bends back up. In deep water, sound that dived steeply returns to the surface in a ring tens of kilometres out, a <strong>convergence zone</strong>, and again at twice the distance. A ship can hold a contact at 55 km, lose it at 30 km and find it again at 5 km.</p>
+<p class="try"><strong>Try this:</strong> in Winter, the submarine is at 250 m and 10 km, in the bow sonar's shadow. Predict what lowering the sensor to 200 m will do, then press the VDS button. Then switch to Summer: a sharp, shallow layer bends sound down so hard that every sensor's reach shrinks to a few kilometres. Finally, open the Far view in Summer and find the convergence zone.</p>
+<p class="note">In WWII, sonar ranges kept collapsing in the afternoon. The cause was the sun warming the surface into a fresh layer, which became known as the afternoon effect. It led to the bathythermograph, and ships still drop an expendable one (an XBT) to measure the temperature profile before a search.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="listen">
+<div class="wrap">
+<h2>Operators don't see submarines. They see lines in noise</h2>
+<div class="cols">
+<div>
+<p>A passive operator watches a broadband <strong>waterfall</strong>: bearing across, time down, newest at the top. Anything making noise draws a line; a slanting line is a contact whose bearing is changing.</p>
+<p>They steer a beam onto a line and read its narrowband spectrum, a <strong>gram</strong>: frequency across, time down. Machinery hums at fixed frequencies and draws vertical lines called tonals; propeller blades make a ladder of evenly spaced lines. Those patterns, plus listening on headphones and DEMON processing that counts shaft rate and blades, are how a contact gets classified.</p>
+<p>Your own ship is the biggest problem. Speed adds flow noise over the sonar dome and propeller noise, and the faintest lines, the ones that matter, vanish first. So hunters creep, and sprint between listening periods (“sprint and drift”).</p>
+<p class="try"><strong>Try this:</strong> there are four contacts. Tap a line to steer a beam onto it and designate it, read its gram, then classify it. One of them only shows up if you slow down.</p>
+</div>
+<div class="ctl">
+<label for="spd">Own speed <output id="spdOut">16 knots</output></label>
+<input type="range" id="spd" min="4" max="30" step="1" value="16">
+<div class="seg" id="seaBtns" role="group" aria-label="Sea state"><button data-v="48" aria-pressed="false">Calm sea</button><button data-v="53" aria-pressed="true">Moderate</button><button data-v="58" aria-pressed="false">Rough</button></div>
+<div class="row"><button id="wfRun">Pause</button><button id="beamL" aria-label="Steer beam one degree left">‹ Beam</button><button id="beamR" aria-label="Steer beam one degree right">Beam ›</button></div>
+<p class="out" id="wfMsg" aria-live="polite">Tap a line on the waterfall.</p>
+</div>
+</div>
+<div class="screens">
+<div><h3>Broadband waterfall: bearing ° across, last 10 minutes down</h3><canvas id="wfCv" tabindex="0" role="img" aria-label="Broadband waterfall display. Tap a bearing to steer the beam."></canvas></div>
+<div><h3 id="beamOut">Narrowband gram, beam 016°</h3><canvas id="lofCv" role="img" aria-label="Narrowband gram for the selected beam: frequency 0 to 200 Hz across, time down."></canvas></div>
+</div>
+<div class="cols" style="margin-top:18px">
+<div><h3>Contacts <span id="found" class="note"></span></h3><ul class="clist" id="cList"></ul></div>
+<div><p class="note">Sample contacts with made-up but realistic-looking frequencies; real classification relies on detailed, classified acoustic intelligence libraries. The bright band around 180° is your own propeller noise in the “baffles” astern (own course 000°). The faint line at 60 Hz on every beam is your own generators.</p></div>
+</div>
+</div>
+</section>
+
+<section class="band deep" id="range">
+<div class="wrap cols flip">
+<div class="ctl">
+<canvas id="tmaCv" role="img" aria-label="Plan view: own ship's track, bearing lines to an unseen contact, and your candidate track for it."></canvas>
+</div>
+<div class="ctl">
+<h2>A bearing is easy. Range takes time and a turn</h2>
+<p>Passive sonar gives bearings. Turning bearings into a range, course and speed is <strong>target motion analysis</strong> (TMA): collect bearings for several minutes, then maneuver.</p>
+<p>The reason is geometry. On a steady course, a close, slow contact and a distant, fast one draw exactly the same bearings. Only when you change your own course does one answer survive. Here the ship has steamed north for 12 minutes, taking a bearing every minute.</p>
+<div class="seg" id="legBtns" role="group" aria-label="Bearings shown"><button data-v="1" aria-pressed="true">Leg 1 only</button><button data-v="2" aria-pressed="false">After the turn</button></div>
+<label for="tmaR">Your range guess at the first bearing <output id="tmaROut">8 km</output></label>
+<input type="range" id="tmaR" min="3" max="30" step="0.1" value="8">
+<canvas id="tmaErr" role="img" aria-label="Chart of how badly each range guess misses the bearings."></canvas>
+<p class="out" id="tmaOut" aria-live="polite"></p>
+<div class="row"><button id="tmaBest">Best fit</button><label class="chk"><input type="checkbox" id="tmaTruth"> Show the real track</label></div>
+<p class="try"><strong>Try this:</strong> on Leg 1, slide the guess from 3 to 30 km and watch the bearing lines: every guess fits. Then press After the turn: the ship came right 100°, putting the contact on its other bow. Now find the only range that fits.</p>
+<p class="note">Towed arrays add a twist: a straight line of hydrophones can't tell port from starboard, so a contact 40° off the left bow looks identical to one 40° off the right. Turning fixes that too: the true bearing stays consistent, the mirror image jumps. Crews also use quick methods like Ekelund ranging (own speed across the line of sight ÷ change in bearing rate), let the fire-control computer run many solutions, and cross-fix with a sonobuoy or the helicopter. If the contact maneuvers, the solution breaks and they start again.</p>
+</div>
+</div>
+</section>
+
+<section class="band haze" id="hunt">
+<div class="wrap">
+<h2>A real hunt is a slow team effort</h2>
+<p>A simplified outline of how a modern Western destroyer or frigate runs an anti-submarine search. Titles are US Navy; other navies use different names for the same jobs, and the detailed procedures are classified.</p>
+<ol class="steps">
+<li><div><h3>Read the ocean</h3><span class="when">Before and during the search</span></div><div><p>Drop an expendable bathythermograph, a probe that falls through the water on a hair-thin wire reporting temperature, and turn it into a sound-speed profile. A propagation model predicts the “range of the day”, the layer depth, the best depth for the variable-depth sonar and towed array, and where a submarine would choose to hide.</p><ul class="who"><li>Sonar supervisor</li><li>USW evaluator</li></ul></div></li>
+<li><div><h3>Search quietly</h3><span class="when">Hours to days</span></div><div><p>Stream the towed array, keep speed down so the ship can hear, and sprint between listening periods when it must cover ground. The helicopter lays sonobuoy fields ahead; patrol aircraft and friendly submarines may share the area. Active sonar is used selectively, because every ping is a broadcast.</p><ul class="who"><li>Sonar operators</li><li>Bridge</li><li>Helicopter</li></ul></div></li>
+<li><div><h3>Detect</h3><span class="when">Seconds</span></div><div><p>An operator spots a faint line building on the waterfall, or a tonal on a gram. It gets reported and numbered. It is almost certainly not a submarine, yet.</p><p class="say">“New contact, bearing three-one-two, narrowband only, classifying.”</p><ul class="who"><li>Sonar operator</li></ul></div></li>
+<li><div><h3>Classify</h3><span class="when">Minutes to hours</span></div><div><p>Listen to it, measure its tonals against an acoustic intelligence library, run DEMON on its propeller noise, and watch how it moves. Whales, fishing boats, merchant ships, wrecks, your own noise and the wake of your own turns (“knuckles”) all have to be ruled out. The verdict climbs a ladder: possible submarine, probable submarine, certain submarine. Each rung unlocks different actions under the rules of engagement.</p><ul class="who"><li>Sonar operators</li><li>Sonar supervisor</li><li>USW evaluator</li></ul></div></li>
+<li><div><h3>Localize</h3><span class="when">Minutes to hours</span></div><div><p>Run target motion analysis on the towed-array bearings, turning to resolve which side the contact is on. Cross-fix with sonobuoy bearings: two bearings from different places cross at a position. Then send the helicopter to dip its sonar or drop active buoys for a fix with range.</p><ul class="who"><li>Sonar operators</li><li>ASTAC</li><li>Helicopter crew</li></ul></div></li>
+<li><div><h3>Attack</h3><span class="when">Minutes</span></div><div><p>With a good enough fix and permission under the rules of engagement, the usual weapon is a lightweight homing torpedo dropped by the helicopter. The ship can also throw one with a rocket (ASROC) or fire it from deck tubes. The torpedo carries its own small sonar and searches for the submarine itself.</p><ul class="who"><li>Tactical action officer</li><li>ASTAC</li><li>Helicopter crew</li></ul></div></li>
+<li><div><h3>Defend</h3><span class="when">Seconds</span></div><div><p>If the submarine fires first, sonar must hear the torpedo (fast, high-pitched propeller noise) and call it at once. The ship streams towed decoys, turns, and runs at high speed: the rare moment when speed matters more than listening.</p><p class="say">“Torpedo, torpedo, torpedo, bearing zero-four-five!”</p><ul class="who"><li>Everyone</li></ul></div></li>
+</ol>
+<p class="note">Quoted reports are illustrative, not official phraseology.</p>
+<h3 style="margin-top:28px">Who's in the room</h3>
+<ul class="roles">
+<li><strong>Sonar operators.</strong> Enlisted sonar technicians at the consoles, watching waterfalls and grams and listening on headphones.</li>
+<li><strong>Sonar supervisor.</strong> The senior operator running the team and deciding what gets reported.</li>
+<li><strong>USW evaluator.</strong> The officer who judges the undersea picture and recommends what to do.</li>
+<li><strong>Tactical action officer.</strong> Fights the ship from the Combat Information Center on the captain's behalf.</li>
+<li><strong>ASTAC.</strong> The anti-submarine tactical air controller, who talks the helicopter onto the contact.</li>
+<li><strong>Helicopter crew.</strong> Pilots plus a sensor operator running the dipping sonar and sonobuoys.</li>
+</ul>
+</div>
+</section>
+
+<section class="band deep" id="ww2">
+<div class="wrap">
+<h2>In War Thunder's era, sonar was one beam aimed by hand</h2>
+<div class="cols">
+<div>
+<p>Most of War Thunder's warships come from the 1940s and 50s, when sonar (the British called it ASDIC) was a single “searchlight” beam. The operator trained it a few degrees at a time, pinged, and listened on headphones for an echo, while a chemical recorder marked echo ranges on paper. Ranges were typically 1–2.5 km.</p>
+<p>Good operators listened for Doppler: an echo pitched higher than the ping's background reverberation meant the target was closing, lower meant opening. They also learned to tell a U-boat from a whale, a wake or a shoal of fish by the echo's quality.</p>
+</div>
+<div>
+<p>The attack was the weak point. Depth charges had to be dropped from directly above, and as the escort closed in, the deep U-boat slipped under the nearly horizontal beam. Contact was lost for the final few hundred metres. The U-boat heard the escort's propellers speed up, turned hard, and the charges took time to sink. Their explosions then churned the water and blinded the sonar for minutes.</p>
+<p>The fixes were ahead-throwing weapons, such as Hedgehog (1942) and later Squid, which threw charges ahead while the sonar still held the target. Captain F. J. Walker's creeping attack was another: one escort held contact from about a kilometre astern and talked a second ship, creeping slowly, over the top of the U-boat, which never heard it coming.</p>
+</div>
+</div>
+<figure class="ww2svg">
+<div class="scroll">
+<svg viewBox="0 0 900 250" role="img" aria-label="Side view of a WWII escort at three moments: first its sonar beam holds a U-boat; closer in, the U-boat is below the beam and contact is lost; finally the escort drops depth charges overhead while the U-boat has already turned away." style="min-width:640px">
+<defs>
+<linearGradient id="gW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d4251"/><stop offset="1" stop-color="#03161d"/></linearGradient>
+<symbol id="esc" viewBox="0 0 84 30"><path d="M2,20 L70,18 L82,13 L76,27 L6,27Z" fill="#b3bec3"/><rect x="30" y="9" width="22" height="9" fill="#c3cdd1"/><rect x="44" y="3" width="8" height="6" fill="#8b989e"/><rect x="22" y="12" width="6" height="6" fill="#8b989e"/><path d="M2,24 L80,24" stroke="#5f6d74" stroke-width="2"/></symbol>
+<marker id="mA2" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#a3bcc3"/></marker>
+</defs>
+<rect y="50" width="900" height="200" fill="url(#gW)"/>
+<line x1="0" y1="50" x2="900" y2="50" stroke="#86cbd7" stroke-opacity=".6"/>
+<path d="M140,52 L780,74 L758,222Z" fill="#dff7fb" opacity=".13"/>
+<path d="M140,52 L780,74 M140,52 L758,222" stroke="#dff7fb" stroke-opacity=".5" stroke-dasharray="5 6"/>
+<path d="M410,52 L890,69 L874,176Z" fill="#dff7fb" opacity=".08"/>
+<path d="M410,52 L890,69 M410,52 L874,176" stroke="#dff7fb" stroke-opacity=".35" stroke-dasharray="5 6"/>
+<use href="#esc" x="58" y="26" width="84" height="30" opacity=".55"/>
+<use href="#esc" x="328" y="26" width="84" height="30" opacity=".75"/>
+<use href="#esc" x="648" y="26" width="84" height="30"/>
+<g fill="#c9d3d7"><rect x="648" y="66" width="9" height="12" rx="2"/><rect x="652" y="96" width="9" height="12" rx="2"/><rect x="656" y="126" width="9" height="12" rx="2"/></g>
+<path d="M700,190 C700,182 712,180 728,180 L770,180 C782,180 790,185 792,190 C790,195 782,200 770,200 L728,200 C712,200 700,198 700,190Z" fill="#0d171b" stroke="#47656f"/>
+<path d="M730,180 L734,170 L748,170 L751,180Z" fill="#0d171b" stroke="#47656f"/>
+<path d="M800,196 C820,206 830,214 846,222" stroke="#a3bcc3" stroke-width="2" fill="none" marker-end="url(#mA2)"/>
+<text x="100" y="22" text-anchor="middle" class="lbl">1. Beam holds the U-boat</text>
+<text x="370" y="22" text-anchor="middle" class="lbl">2. Contact lost: it's under the beam</text>
+<text x="700" y="22" text-anchor="middle" class="lbl">3. Charges dropped blind</text>
+<text x="746" y="232" text-anchor="middle" class="lbl red">U-boat turns away</text>
+<text x="676" y="150" class="lbl">sinking</text>
+</svg>
+</div>
+<figcaption>Why contact was lost at the moment it mattered most. Not to scale: the beam pointed only a few degrees down, so a U-boat 100 m deep dropped out of it several hundred metres before the escort was overhead.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band haze" id="game">
+<div class="wrap">
+<h2>What War Thunder simplifies</h2>
+<p>War Thunder's naval sonar, as described in Gaijin's submarine test notes and Update 2.61.0.63 (December 2026), squeezes all of this into a few seconds and a few modifiers. That is a sensible call for a game. Here is what it leaves out. The game changes often, so check the current version.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Topic</th><th>War Thunder</th><th>Real navies</th></tr></thead>
+<tbody>
+<tr><td>Active sonar</td><td>Press fire to ping. It finds submarines at long range, but reveals the pinger.</td><td>The same trade-off, only sharper: the submarine hears the ping many times farther away than you can hear its echo.</td></tr>
+<tr><td>Passive sonar</td><td>Hears engine noise at short range and shows a direction.</td><td>The main long-range sensor. It gives bearings only; range takes minutes of maneuvering, or a second sensor.</td></tr>
+<tr><td>Where you get detected</td><td>A noise zone around the submarine, shown on the map. It grows at full throttle or when firing, and shrinks when deep, on the seabed or running silent.</td><td>There's no circle. Coverage is patchy: shadow zones a few km out, convergence zones 50 km out, and it changes with the season, weather and time of day.</td></tr>
+<tr><td>Depth</td><td>Deeper is quieter.</td><td>Depth doesn't silence a submarine. It matters because of the layer (hidden from the bow sonar, not from sensors lowered below it) and because water pressure delays propeller cavitation, so a deep submarine can go faster quietly.</td></tr>
+<tr><td>Your own speed</td><td>Detection is about how much noise the submarine makes.</td><td>The hunter's noise matters just as much: at speed your own sonar goes deaf, so hunters slow down to listen.</td></tr>
+<tr><td>Time and certainty</td><td>Seconds to minutes; a detection is a submarine.</td><td>Hours to days. Most contacts are whales, fishing boats, merchant ships or noise, and verdicts are graded from possible to certain submarine.</td></tr>
+<tr><td>Who does it</td><td>One player, one button.</td><td>A team: operators, supervisor, evaluator, tactical action officer and helicopter crew, often with patrol aircraft and friendly submarines.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="quiz">
+<div class="wrap">
+<h2>Check yourself</h2>
+<p>Eight questions, one for each idea on the page. Answer before you peek.</p>
+<ol class="quiz" id="quizList">
+<li><h3>1. Your passive sonar holds a contact on bearing 045°. How far away is it?</h3><div class="opts">
+<button>About 10 km, a typical passive range</button>
+<button data-c>Unknown so far: passive sonar gives a bearing, not a range</button>
+<button>Inside 1 km, or you wouldn't hear it</button>
+<button>Whatever the noise circle on the map says</button>
+</div><p class="why" hidden>Passive sonar only gives direction. Range comes from target motion analysis (bearings over time, plus your own maneuver) or from a cross-fix with a second sensor.</p></li>
+<li><h3>2. Why does a destroyer slow to around 10 knots to search?</h3><div class="opts">
+<button>To save fuel for the attack</button>
+<button data-c>At high speed its own flow and machinery noise drowns faint contacts</button>
+<button>Sonar may only be used below 10 knots</button>
+<button>So the submarine can catch up</button>
+</div><p class="why" hidden>Self-noise rises steeply with speed, and the faint lines that matter vanish first. That's why hunters sprint and drift.</p></li>
+<li><h3>3. A submarine is 250 m down, under a layer at 150 m, 10 km away. Your bow sonar is 7 m down. What gives you the best chance?</h3><div class="opts">
+<button>Ping the bow sonar at full power</button>
+<button data-c>Get a sensor below the layer: variable-depth sonar, towed array or the helicopter's dipping sonar</button>
+<button>Use radar</button>
+<button>Close the range at full speed</button>
+</div><p class="why" hidden>The submarine is in the bow sonar's shadow zone, and more power doesn't bend sound. A sensor below the layer shares the submarine's acoustic world.</p></li>
+<li><h3>4. You hold a contact at 55 km, lose it as you close to 30 km, and regain it at 5 km. What's most likely?</h3><div class="opts">
+<button>An equipment fault</button>
+<button data-c>A convergence zone: sound from the deep resurfaces in a ring about 50 km out</button>
+<button>The submarine went quiet, then noisy again</button>
+<button>A whale got in the way</button>
+</div><p class="why" hidden>In deep water, sound that dives steeply bends back up to the surface tens of kilometres away. Between that ring and the direct-path zone close in, there is a gap.</p></li>
+<li><h3>5. In the ping model, you ping a submarine 60 km away. What happens?</h3><div class="opts">
+<button>You get an echo and a range</button>
+<button data-c>No usable echo, but the submarine hears your ping and now knows your bearing</button>
+<button>Neither side notices anything</button>
+<button>The submarine's sonar is jammed</button>
+</div><p class="why" hidden>The echo has to survive the round trip and fades out around 23 km in the model. The one-way ping is still loud at 60 km and carries to about 160 km.</p></li>
+<li><h3>6. Your towed array reports a contact 40° off the bow. Which side is it on?</h3><div class="opts">
+<button>Starboard</button>
+<button>Port</button>
+<button data-c>Can't tell yet: a line array has left/right ambiguity, so turn and see which bearing stays consistent</button>
+<button>Whichever side is louder</button>
+</div><p class="why" hidden>A straight line of hydrophones measures the angle from its own axis, so the mirror image fits equally well until the ship turns.</p></li>
+<li><h3>7. You have ten minutes of bearings on a steady course. What do they tell you about range?</h3><div class="opts">
+<button>The exact range</button>
+<button data-c>Nothing yet: every range fits a single leg, so you have to maneuver</button>
+<button>Range equals bearing rate times own speed</button>
+<button>Range equals ten minutes times own speed</button>
+</div><p class="why" hidden>On one leg, a near, slow contact and a far, fast one draw the same bearings. A course change breaks the tie.</p></li>
+<li><h3>8. Why did WWII escorts lose sonar contact just before a depth-charge attack?</h3><div class="opts">
+<button>The sonar operator had to help load the charges</button>
+<button data-c>Close in, the deep U-boat slipped beneath the nearly horizontal beam</button>
+<button>Depth charges jam the sonar before they explode</button>
+<button>U-boats fired decoys</button>
+</div><p class="why" hidden>The beam pointed almost horizontally, so a deep target passed under it in the last few hundred metres. Ahead-throwing weapons like Hedgehog fixed that.</p></li>
+</ol>
+<p class="score" id="quizScore" aria-live="polite"></p>
+<button id="quizReset">Start the quiz again</button>
+</div>
+</section>
+
+<footer class="band deep" id="more">
+<div class="wrap cols">
+<div>
+<h2>Go further</h2>
+<h3>Play something more realistic</h3>
+<ul class="plain">
+<li><strong>Dangerous Waters</strong> (Sonalysts, 2005) puts you at the sonar and fire-control stations of a frigate, a helicopter, a patrol aircraft and several submarines: waterfalls, grams, TMA and all.</li>
+<li><strong>Sea Power</strong> and <strong>Command: Modern Operations</strong> are modern naval wargames that model layers and convergence zones.</li>
+<li><strong>Cold Waters</strong> is lighter, but has layers and basic TMA.</li>
+</ul>
+<h3>Read</h3>
+<ul class="plain">
+<li><a href="https://dosits.org">Discovery of Sound in the Sea</a> (University of Rhode Island): free and excellent on how sound moves through the ocean.</li>
+<li>Robert J. Urick, <em>Principles of Underwater Sound</em>: the classic textbook, sonar equation included.</li>
+<li>Sherry Sontag and Christopher Drew, <em>Blind Man's Bluff</em>: the Cold War submarine-hunting story.</li>
+</ul>
+</div>
+<div>
+<h3>About the models</h3>
+<p class="note">Everything here is simplified for teaching. The ping uses the sonar equation with spherical spreading. The ocean is a ray trace through two made-up but typical sound-speed profiles over a 5 km deep, flat bottom, without absorption, diffraction or scattering. The waterfall's noise and frequencies are invented. The TMA solver fits a straight-line target track to noisy bearings by least squares. None of it predicts real sonar performance.</p>
+<p class="note">War Thunder details come from Gaijin's <a href="https://warthunder.com/en/news/10344-event-testing-submarines-in-war-thunder-en">submarine test announcement</a> and <a href="https://forum.warthunder.com/t/update-2-61-0-63/369424">Update 2.61.0.63 notes</a>.</p>
+</div>
+</div>
+</footer>
+
+<script src="js/physics.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
